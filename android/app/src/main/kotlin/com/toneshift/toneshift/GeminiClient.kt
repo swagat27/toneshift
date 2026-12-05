@@ -19,7 +19,7 @@ object GeminiClient {
 
     class GeminiException(message: String) : Exception(message)
 
-    private const val MODEL = "gemini-2.5-flash"
+    private const val MODEL = "gemini-3.5-flash-lite"
     private const val ENDPOINT =
         "https://generativelanguage.googleapis.com/v1beta/models/$MODEL:generateContent"
 
@@ -125,7 +125,7 @@ object GeminiClient {
             }))
             put("generationConfig", JSONObject().apply {
                 put("temperature", 0.0)
-                put("maxOutputTokens", 10)
+                put("maxOutputTokens", 64)
             })
         }
         val request = Request.Builder()

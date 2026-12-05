@@ -43,7 +43,7 @@ Architecture, 3 parts, no custom keyboard:
 2. `ToneShiftAccessibilityService` (Kotlin): watches for a focused editable field, shows a draggable pill using `TYPE_ACCESSIBILITY_OVERLAY` (so no draw-over-apps permission is needed), reads the field only when you tap a tone, and writes the rewrite back with `ACTION_SET_TEXT`. Undo keeps the last original in memory only.
 3. Flutter dashboard (`lib/main.dart`): API key, presets, setup status, and usage log (mode and character counts only, never your text). It talks to the native layer over a MethodChannel (`com.toneshift/native`), and the native layer owns storage in `EncryptedSharedPreferences` (`SecureStore.kt`), so background pieces never need to wake Flutter.
 
-Gemini call (`GeminiClient.kt`): model `gemini-2.5-flash`, temperature 0.25, max 500 output tokens, and a strict system instruction: output only the rewritten text, no greetings, no explanations, no quotes, no markdown, preserve names, numbers, dates, and facts, preserve Hinglish unless Formal is asked for.
+Gemini call (`GeminiClient.kt`): model `gemini-3.5-flash-lite`, temperature 0.25, max 500 output tokens, and a strict system instruction: output only the rewritten text, no greetings, no explanations, no quotes, no markdown, preserve names, numbers, dates, and facts, preserve Hinglish unless Formal is asked for.
 
 ## Build it yourself
 
