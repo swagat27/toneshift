@@ -7,3 +7,4 @@
 -dontwarn okhttp3.**
 -dontwarn okio.**
 -dontwarn javax.annotation.**
+-dontwarn com.google.android.play.core.**
