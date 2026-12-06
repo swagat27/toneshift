@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ToneShift: Rewrite text inline in any Android app</title>
+<meta name="description" content="ToneShift rewrites text inline in any Android app with your own Gemini API key. Keep Gboard, add AI tones in one tap. Free and open source.">
+<meta property="og:title" content="ToneShift: Rewrite text inline in any Android app">
+<meta property="og:description" content="Highlight text anywhere, pick a tone, and the rewrite replaces it in place. Your own Gemini API key, stored encrypted on your phone only.">
+<meta property="og:image" content="assets/feature.png">
+<link rel="icon" type="image/png" href="assets/icon.png">
+<style>
+  :root {
+    --navy: #0d1220;
+    --navy2: #101f41;
+    --navy3: #16233f;
+    --gold: #d4af69;
+    --gold-soft: #e8c98a;
+    --text: #f5f5f5;
+    --muted: #b8c0d4;
+    --border: #2a3a5c;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--navy);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.6;
+    font-size: 17px;
+  }
+  a { color: var(--gold); }
+  a:hover { color: var(--gold-soft); }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(13, 18, 32, 0.96);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav { display: flex; align-items: center; gap: 16px; padding: 12px 20px; max-width: 960px; margin: 0 auto; }
+  .nav img { width: 36px; height: 36px; border-radius: 9px; }
+  .nav .brand { font-weight: 700; font-size: 19px; color: var(--text); text-decoration: none; }
+  .nav .brand span { color: var(--gold); }
+  .nav-links { margin-left: auto; display: flex; gap: 18px; flex-wrap: wrap; }
+  .nav-links a { color: var(--muted); text-decoration: none; font-size: 15px; }
+  .nav-links a:hover { color: var(--gold); }
+  section { padding: 64px 0; }
+  h1 { font-size: 44px; line-height: 1.15; margin: 20px 0 16px; }
+  h2 { font-size: 30px; line-height: 1.25; margin-bottom: 12px; color: var(--gold); }
+  h3 { font-size: 20px; margin-bottom: 8px; }
+  p.lead { font-size: 20px; color: var(--muted); max-width: 640px; }
+  .eyebrow { color: var(--gold); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; font-size: 13px; }
+  .hero { text-align: center; padding: 72px 0 56px; }
+  .hero img.logo { width: 140px; height: 140px; border-radius: 32px; box-shadow: 0 12px 40px rgba(0,0,0,0.5); }
+  .hero h1 span { color: var(--gold); }
+  .hero p.lead { margin: 0 auto; }
+  .buttons { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin: 28px 0 14px; }
+  .btn {
+    display: inline-block; padding: 13px 26px; border-radius: 999px;
+    font-weight: 700; font-size: 16px; text-decoration: none;
+    border: 2px solid var(--gold);
+  }
+  .btn-gold { background: var(--gold); color: #0d1220; }
+  .btn-gold:hover { background: var(--gold-soft); color: #0d1220; }
+  .btn-ghost { background: transparent; color: var(--gold); }
+  .btn-ghost:hover { background: rgba(212,175,105,0.12); color: var(--gold-soft); }
+  .meta { color: var(--muted); font-size: 14px; }
+  .feature-img { width: 100%; border-radius: var(--radius); border: 1px solid var(--border); margin-top: 36px; display: block; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-top: 28px; }
+  .card {
+    background: var(--navy2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 22px;
+  }
+  .card h3 { color: var(--gold); }
+  .card p { color: var(--muted); }
+  .steps { counter-reset: step; margin-top: 28px; display: grid; gap: 18px; }
+  .step {
+    background: var(--navy2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 22px 22px 22px 72px; position: relative;
+  }
+  .step::before {
+    counter-increment: step; content: counter(step);
+    position: absolute; left: 20px; top: 20px;
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--gold); color: #0d1220;
+    font-weight: 700; display: flex; align-items: center; justify-content: center;
+  }
+  .step p { color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; margin-top: 28px; background: var(--navy2); border-radius: var(--radius); overflow: hidden; }
+  th, td { text-align: left; padding: 13px 16px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--gold); background: var(--navy3); }
+  td { color: var(--muted); }
+  td:first-child { color: var(--text); font-weight: 700; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  .demo { margin-top: 28px; background: var(--navy2); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
+  .demo-tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+  .demo-tab {
+    padding: 9px 18px; border-radius: 999px; border: 1px solid var(--gold);
+    background: transparent; color: var(--gold); font-size: 15px; font-weight: 700;
+    cursor: pointer; font-family: inherit;
+  }
+  .demo-tab.active, .demo-tab:hover { background: var(--gold); color: #0d1220; }
+  .demo-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .demo-box { background: var(--navy); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .demo-box .label { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .demo-box.after .label { color: var(--gold); }
+  .demo-box p { white-space: pre-line; }
+  .example {
+    background: var(--navy2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px 22px; margin-top: 14px;
+  }
+  .example code { color: var(--gold-soft); font-size: 16px; }
+  .example p { color: var(--muted); margin-top: 6px; }
+  .note {
+    background: var(--navy3); border-left: 4px solid var(--gold);
+    border-radius: 8px; padding: 16px 20px; margin-top: 24px; color: var(--muted);
+  }
+  .note strong { color: var(--text); }
+  ol.setup { margin: 24px 0 0 22px; color: var(--muted); }
+  ol.setup li { margin-bottom: 10px; }
+  ol.setup strong { color: var(--text); }
+  .faq details {
+    background: var(--navy2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 20px; margin-top: 12px;
+  }
+  .faq summary { cursor: pointer; font-weight: 700; color: var(--text); }
+  .faq p { color: var(--muted); margin-top: 10px; }
+  footer { border-top: 1px solid var(--border); padding: 36px 0 48px; color: var(--muted); font-size: 15px; }
+  footer .links { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 14px; }
+  @media (max-width: 640px) {
+    h1 { font-size: 34px; }
+    h2 { font-size: 25px; }
+    section { padding: 48px 0; }
+    .grid, .demo-panels { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+    td:first-child { white-space: normal; }
+    table, thead, tbody, th, td, tr { display: block; }
+    th { display: none; }
+    td { border-bottom: none; padding: 4px 16px; }
+    td:last-child { padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <nav class="nav">
+    <img src="assets/icon.png" alt="ToneShift icon">
+    <a class="brand" href="index.html">Tone<span>Shift</span></a>
+    <div class="nav-links">
+      <a href="#why">Why</a>
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#setup">Setup</a>
+      <a href="#faq">FAQ</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <img class="logo" src="assets/icon.png" alt="ToneShift icon: gold TS with a rewrite arrow on navy">
+    <h1>Rewrite text inline in <span>any Android app</span></h1>
+    <p class="lead">ToneShift adds AI rewriting to the keyboard you already use. Highlight text anywhere, pick a tone, and the rewrite replaces it in place. No switching keyboards, no copying into a chatbot, no pasting it back.</p>
+    <div class="buttons">
+      <a class="btn btn-gold" href="https://github.com/swagat27/toneshift/releases">Download APK</a>
+      <a class="btn btn-ghost" href="https://github.com/swagat27/toneshift">View on GitHub</a>
+    </div>
+    <p class="meta">Free &middot; Open source (MIT License) &middot; No account &middot; No ads &middot; No trackers</p>
+    <img class="feature-img" src="assets/feature.png" alt="ToneShift: rewrite text inline in any app. Keep Gboard. Add AI tones in one tap.">
+  </section>
+
+  <section id="why">
+    <div class="wrap">
+      <p class="eyebrow">Why ToneShift</p>
+      <h2>Keep the keyboard you like. Add the tones you need.</h2>
+      <p class="lead">Every AI writing keyboard asks you to give up the keyboard you already like. ToneShift does the opposite. You keep Gboard, and ToneShift adds one thing: AI rewriting, right where you are already typing.</p>
+      <div class="grid">
+        <div class="card">
+          <h3>Students</h3>
+          <p>Turn a rough draft into a polite mail to a professor, a short answer into a clear one, or a Hinglish note into formal English.</p>
+        </div>
+        <div class="card">
+          <h3>Professionals</h3>
+          <p>Make a client message shorter, firmer, or more polite without rewriting it from scratch.</p>
+        </div>
+        <div class="card">
+          <h3>Creators and job seekers</h3>
+          <p>Polish a LinkedIn post, a cold message, or a bio in the app where you are posting it, not in a separate tool.</p>
+        </div>
+        <div class="card">
+          <h3>Hinglish writers</h3>
+          <p>Write the way you think, then ask for Formal, and get clean English back with the meaning kept intact.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <p class="eyebrow">How it works</p>
+      <h2>Three steps, in any app</h2>
+      <div class="steps">
+        <div class="step">
+          <h3>Type a draft anywhere</h3>
+          <p>WhatsApp, Gmail, Notes, LinkedIn, or any app with a text field. Write it roughly, ToneShift will fix the tone.</p>
+        </div>
+        <div class="step">
+          <h3>Highlight it, or tap the pill</h3>
+          <p>Highlight the text and tap ToneShift in the popup menu. Or tap the small floating pill while you type, and the whole field is rewritten. Tap Undo if you do not like it.</p>
+        </div>
+        <div class="step">
+          <h3>Pick a tone, done</h3>
+          <p>Shorten, Formal, Grammar Fix, or your own preset. The text is replaced in place. Names, numbers, dates, and facts are preserved.</p>
+        </div>
+      </div>
+
+      <div class="demo" id="demo">
+        <h3>Try a preset</h3>
+        <p class="meta">Tap a preset to see a before and after example. These are demo examples, not your text.</p>
+        <div class="demo-tabs" role="tablist" aria-label="Presets">
+          <button class="demo-tab active" data-preset="shorten" type="button">Shorten</button>
+          <button class="demo-tab" data-preset="formal" type="button">Formal</button>
+          <button class="demo-tab" data-preset="grammar" type="button">Grammar Fix</button>
+          <button class="demo-tab" data-preset="bullet" type="button">Professional Bullet</button>
+          <button class="demo-tab" data-preset="polite" type="button">Polite No</button>
+        </div>
+        <div class="demo-panels">
+          <div class="demo-box">
+            <p class="label">Before</p>
+            <p id="demo-before"></p>
+          </div>
+          <div class="demo-box after">
+            <p class="label">After</p>
+            <p id="demo-after"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <p class="eyebrow">Features</p>
+      <h2>Everything you need, nothing you did not ask for</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Rewrite anywhere</h3>
+          <p>Works in any app with an editable text field, through Android's text selection menu.</p>
+        </div>
+        <div class="card">
+          <h3>Floating pill</h3>
+          <p>A small draggable pill appears when a text field is focused. Tap it, pick a tone, the whole field is rewritten. Undo restores the original.</p>
+        </div>
+        <div class="card">
+          <h3>Keep your keyboard</h3>
+          <p>No custom keyboard. Gboard and every other keyboard keep working exactly as before.</p>
+        </div>
+        <div class="card">
+          <h3>Your own Gemini key</h3>
+          <p>You bring a free Gemini API key from Google AI Studio. No ToneShift account, no server in the middle, no subscription.</p>
+        </div>
+        <div class="card">
+          <h3>Custom instructions</h3>
+          <p>End any draft with // and an instruction, for that one rewrite only. No new preset needed.</p>
+        </div>
+        <div class="card">
+          <h3>Editable presets</h3>
+          <p>Five presets built in. Edit them or add your own, for example Hinglish, LinkedIn Post, or WhatsApp Casual.</p>
+        </div>
+        <div class="card">
+          <h3>Private by design</h3>
+          <p>Key stored encrypted on your phone only. No analytics, no ads, no trackers. The only network host is Google Gemini.</p>
+        </div>
+        <div class="card">
+          <h3>Password safe</h3>
+          <p>The pill never appears on password, OTP, or PIN fields, and a rewrite is refused there.</p>
+        </div>
+        <div class="card">
+          <h3>Open source</h3>
+          <p>MIT licensed. Read the code, fork it, improve it, or build it yourself on <a href="https://github.com/swagat27/toneshift">GitHub</a>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="presets">
+    <div class="wrap">
+      <p class="eyebrow">Presets</p>
+      <h2>Five presets, plus your own</h2>
+      <table>
+        <thead>
+          <tr><th>Preset</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Shorten</td><td>Same meaning, fewer words.</td></tr>
+          <tr><td>Formal</td><td>Polite, professional, clean English.</td></tr>
+          <tr><td>Grammar Fix</td><td>Fix grammar and spelling, keep your wording and tone.</td></tr>
+          <tr><td>Professional Bullet</td><td>Turn a paragraph into crisp professional bullet points.</td></tr>
+          <tr><td>Polite No</td><td>Say no clearly and kindly, without sounding rude.</td></tr>
+        </tbody>
+      </table>
+
+      <h3 style="margin-top: 40px;">The custom instruction trick</h3>
+      <p class="lead">End any draft with // and an instruction, in either flow. Everything before // is the draft, everything after is the instruction for that one rewrite.</p>
+      <div class="example">
+        <code>cant come today sick // formal excuse to professor</code>
+        <p>Becomes a polite, formal excuse to your professor.</p>
+      </div>
+      <div class="example">
+        <code>kal meeting hai bhai bhoolna mat // make it polite and professional</code>
+        <p>Becomes a polite, professional reminder about tomorrow's meeting.</p>
+      </div>
+      <div class="example">
+        <code>project is delayed by 2 days because vendor is late // polite email to client, add subject line</code>
+        <p>Becomes a polite client email, with a subject line, explaining the 2-day delay.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy">
+    <div class="wrap">
+      <p class="eyebrow">Privacy first</p>
+      <h2>Your key stays on your phone. Your text goes to Gemini only when you ask.</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Encrypted key</h3>
+          <p>Your Gemini API key is stored in encrypted storage on your phone only. It is never in the repo, and never sent anywhere except Google Gemini.</p>
+        </div>
+        <div class="card">
+          <h3>Sent only on tap</h3>
+          <p>Text is sent to Gemini only when you tap a tone button. Nothing is read in the background, and no keystrokes are logged.</p>
+        </div>
+        <div class="card">
+          <h3>No tracking</h3>
+          <p>No analytics, no ads, no third-party trackers. The usage log stores only preset names and character counts, never your text.</p>
+        </div>
+        <div class="card">
+          <h3>Honest limit</h3>
+          <p>Your text does leave your phone, to Google Gemini, when you tap a tone. Do not rewrite passwords, OTPs, or bank details you would not paste into a chatbot.</p>
+        </div>
+      </div>
+      <p style="margin-top: 24px;"><a href="privacy.html">Read the full privacy policy</a></p>
+    </div>
+  </section>
+
+  <section id="setup">
+    <div class="wrap">
+      <p class="eyebrow">Setup</p>
+      <h2>Ready in 2 minutes</h2>
+      <ol class="setup">
+        <li><strong>Get a free Gemini API key.</strong> Open Google AI Studio (aistudio.google.com), sign in, and create an API key. Copy it.</li>
+        <li><strong>Download the APK.</strong> Get <a href="https://github.com/swagat27/toneshift/releases">app-release.apk</a> from the latest release on GitHub and install it on your Android phone.</li>
+        <li><strong>Save your key.</strong> Open ToneShift, paste the key, tap Save key, then Test connection.</li>
+        <li><strong>Optional: enable the floating pill.</strong> In ToneShift tap Enable floating pill, find ToneShift in Settings, Accessibility, Installed apps, and turn it on.</li>
+      </ol>
+      <div class="note">
+        <strong>First install from GitHub:</strong> Play Protect will warn, because the app did not come from Google Play. Tap More details, then Install anyway. Do not turn Play Protect off. Samsung only: turn Auto Blocker off for this install, then turn it back on after.
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" class="faq">
+    <div class="wrap">
+      <p class="eyebrow">FAQ</p>
+      <h2>Questions, answered plainly</h2>
+      <details>
+        <summary>Is ToneShift free?</summary>
+        <p>Yes. It is open source under the MIT License, and there is no subscription. You bring your own free Gemini API key from Google AI Studio.</p>
+      </details>
+      <details>
+        <summary>Does it replace Gboard?</summary>
+        <p>No. That is the point. ToneShift is not a keyboard at all. Your keyboard stays exactly as it is.</p>
+      </details>
+      <details>
+        <summary>Does it read everything I type?</summary>
+        <p>No. It reads a field only when you tap a tone button, and only that field. It does not log keystrokes, and the pill does not appear on password fields.</p>
+      </details>
+      <details>
+        <summary>Where does my text go?</summary>
+        <p>Only to Google Gemini, over HTTPS, when you tap a tone. There is no ToneShift server. See the <a href="privacy.html">privacy policy</a>.</p>
+      </details>
+      <details>
+        <summary>Why does Play Protect warn on install?</summary>
+        <p>Because the app did not come from Google Play. The first install shows a warning. Tap More details, then Install anyway. Do not turn Play Protect off.</p>
+      </details>
+      <details>
+        <summary>Which Android version do I need?</summary>
+        <p>Android 13 and up. The app targets SDK 35.</p>
+      </details>
+      <details>
+        <summary>Can I use it in Hindi or Hinglish?</summary>
+        <p>Yes. Write in Hinglish, pick Formal for clean English, or add your own Hinglish preset and keep the mix.</p>
+      </details>
+      <details>
+        <summary>Does it work offline?</summary>
+        <p>No. Rewriting needs the Gemini API, so it needs internet.</p>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="links">
+      <a href="https://github.com/swagat27/toneshift">GitHub</a>
+      <a href="https://github.com/swagat27/toneshift/releases">Releases</a>
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="https://github.com/swagat27/toneshift/blob/main/LICENSE">MIT License</a>
+    </div>
+    <p>ToneShift is free and open source under the MIT License. Built by Swagat Baghel. ToneShift is distributed from GitHub only.</p>
+  </div>
+</footer>
+
+<script>
+var DEMOS = {
+  shorten: {
+    before: "I am writing to let you know that I will not be able to come to the meeting tomorrow because I am not feeling well and I need to take rest at home.",
+    after: "I cannot attend tomorrow's meeting. I am unwell and need to rest at home."
+  },
+  formal: {
+    before: "cant come today sick",
+    after: "I am unable to attend today as I am unwell. I apologise for the inconvenience."
+  },
+  grammar: {
+    before: "their going to there house yesterday, its was very nice",
+    after: "They went to their house yesterday. It was very nice."
+  },
+  bullet: {
+    before: "We finished the design, tested the prototype, and shared the results with the client, and they approved the next phase.",
+    after: "Design completed\nPrototype tested\nResults shared with the client\nNext phase approved"
+  },
+  polite: {
+    before: "no i cant do that, im busy",
+    after: "Thank you for thinking of me. I am not able to take this on right now, but I hope you find someone who can help."
+  }
+};
+function showPreset(name) {
+  var demo = DEMOS[name];
+  if (!demo) { return; }
+  document.getElementById("demo-before").textContent = demo.before;
+  document.getElementById("demo-after").textContent = demo.after;
+  var tabs = document.querySelectorAll(".demo-tab");
+  tabs.forEach(function (tab) {
+    tab.classList.toggle("active", tab.getAttribute("data-preset") === name);
+  });
+}
+document.querySelectorAll(".demo-tab").forEach(function (tab) {
+  tab.addEventListener("click", function () {
+    showPreset(tab.getAttribute("data-preset"));
+  });
+});
+showPreset("shorten");
+</script>
+
+</body>
+</html>
