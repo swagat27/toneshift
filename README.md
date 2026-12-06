@@ -1,8 +1,12 @@
 # ToneShift
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 <img src="icon-512.png" alt="ToneShift icon: gold TS with a rewrite arrow on navy" width="128">
 
 Rewrite text inline in any Android app, without giving up Gboard.
+
+ToneShift is open source under the MIT License. You are free to use it, fork it, modify it, and share it, including for commercial use, as long as you keep the copyright notice in the LICENSE file. See [LICENSE](LICENSE) for the full text, and [PRIVACY.md](PRIVACY.md) for what the app does with your data.
 
 ToneShift is a Flutter + Kotlin hybrid app that adds AI rewriting to the keyboard you already use. Highlight text anywhere and pick a tone from the popup menu, or tap a floating pill while typing. It uses your own Gemini API key, stored encrypted on your phone only.
 
@@ -94,6 +98,23 @@ Or just push to `main` and let GitHub Actions build it: the workflow in `.github
 - No analytics, ads, or third-party trackers. The only network host is Google Gemini. No data is shared with ToneShift's developer: there is no server, the app talks directly from your phone to Google.
 - Your Gemini API key is yours: restrict it in Google Cloud Console to the Gemini API only, and to this Android app (package `com.toneshift.toneshift` + the release SHA-1) if you can. If a key ever leaks, revoke it in AI Studio and make a new one.
 - This is a personal sideloaded app, not a Play Store app. Review the Accessibility permission screen before enabling the pill, it is your phone and your call.
+
+Full privacy policy: [PRIVACY.md](PRIVACY.md).
+
+## License
+
+ToneShift is open source under the MIT License. See [LICENSE](LICENSE).
+
+That means anyone can use, copy, modify, and share it, including for commercial use, as long as they keep the copyright notice. There is no warranty: the software is provided as is. If someone forks it and breaks it, that is on them, not on you.
+
+## Contributing
+
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the short version:
+
+1. Fork the repo, make your change on a branch, and open a pull request against `main`.
+2. Keep changes small and focused, one thing per pull request.
+3. Do not commit API keys, keystores, or `key.properties`. Those are git-ignored for a reason.
+4. If you change the Kotlin or Flutter code, say how you tested it, the GitHub Actions build runs on every push to `main`.
 
 ## Release signing (maintainer only, do once)
 

@@ -1,4 +1,4 @@
-# ToneShift Privacy Policy (draft for Google Play)
+# ToneShift Privacy Policy
 
 Last updated: 6 December 2026
 
