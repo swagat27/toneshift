@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- allowBackup is false, this is a belt-and-braces exclusion so the
+         encrypted prefs (and any legacy fallback) are never backed up. -->
+    <exclude domain="sharedpref" path="toneshift_secure_prefs.xml" />
+    <exclude domain="sharedpref" path="toneshift_prefs_fallback.xml" />
+</full-backup-content>

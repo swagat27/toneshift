@@ -72,6 +72,9 @@ class ToneShiftAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         hidePill()
+        // Undo text lives in memory only; drop it when the service stops.
+        lastOriginalText = null
+        lastFieldKey = null
         scope.cancel()
         super.onDestroy()
     }
@@ -84,7 +87,9 @@ class ToneShiftAccessibilityService : AccessibilityService() {
     private fun findFocusedEditableNode(): AccessibilityNodeInfo? {
         val root = rootInActiveWindow ?: return null
         val focused = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
-        val node = if (focused != null && focused.isEditable) {
+        // Never read password fields: the pill must not appear there, and a
+        // tap must never send a password / OTP / PIN to Gemini.
+        val node = if (focused != null && focused.isEditable && !focused.isPassword) {
             focused
         } else {
             findEditableRecursive(root)
@@ -97,7 +102,7 @@ class ToneShiftAccessibilityService : AccessibilityService() {
     }
 
     private fun findEditableRecursive(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
-        if (node.isEditable && node.isFocused) {
+        if (node.isEditable && node.isFocused && !node.isPassword) {
             return AccessibilityNodeInfo.obtain(node)
         }
         for (i in 0 until node.childCount) {
@@ -235,6 +240,11 @@ class ToneShiftAccessibilityService : AccessibilityService() {
         }
         val node = findFocusedEditableNode() ?: run {
             Toast.makeText(this, "No text field is focused.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (node.isPassword) {
+            Toast.makeText(this, "ToneShift does not rewrite password fields.", Toast.LENGTH_SHORT).show()
+            node.recycle()
             return
         }
         val original = node.text?.toString().orEmpty()

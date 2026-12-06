@@ -33,6 +33,7 @@ jobs:
           mkdir -p /tmp/toneshift-custom
           cp -r android/app/src /tmp/toneshift-custom/src
           cp android/app/build.gradle /tmp/toneshift-custom/app-build.gradle
+          cp android/app/proguard-rules.pro /tmp/toneshift-custom/proguard-rules.pro || true
           cp android/build.gradle /tmp/toneshift-custom/root-build.gradle || true
           cp android/settings.gradle /tmp/toneshift-custom/settings.gradle || true
           cp android/gradle.properties /tmp/toneshift-custom/gradle.properties || true
@@ -41,17 +42,52 @@ jobs:
           fi
           cp -r /tmp/toneshift-custom/src/* android/app/src/
           cp /tmp/toneshift-custom/app-build.gradle android/app/build.gradle
+          cp /tmp/toneshift-custom/proguard-rules.pro android/app/proguard-rules.pro || true
           cp /tmp/toneshift-custom/settings.gradle android/settings.gradle || true
           cp /tmp/toneshift-custom/gradle.properties android/gradle.properties || true
           echo "Final AndroidManifest:"
           cat android/app/src/main/AndroidManifest.xml
           ls android/app/src/main/kotlin/com/toneshift/toneshift/
 
+      # Release signing: the SAME keystore must sign every build, or Android
+      # refuses updates and Play Protect flags each build as a new unknown
+      # developer. The old build used signingConfigs.debug, which is why
+      # every GitHub release triggered Play Protect / unknown-source warnings.
+      # Required repo secrets (Settings > Secrets > Actions):
+      #   KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
+      # Create them once with the commands in README.md ("Release signing").
+      # The keystore itself is never committed (see .gitignore).
+      - name: Restore release keystore from secrets
+        run: |
+          if [ -z "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+            echo "::error::KEYSTORE_BASE64 secret is missing. Add the release keystore to GitHub Secrets (see README, Release signing) so releases are signed with the same key every time. Refusing to ship a debug-signed release."
+            exit 1
+          fi
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > android/app/toneshift-release.keystore
+          cat > android/key.properties <<'EOF'
+          storeFile=toneshift-release.keystore
+          storePassword=${{ secrets.KEYSTORE_PASSWORD }}
+          keyAlias=${{ secrets.KEY_ALIAS }}
+          keyPassword=${{ secrets.KEY_PASSWORD }}
+          EOF
+
       - name: Install dependencies
         run: flutter pub get
 
       - name: Build release APK
         run: flutter build apk --release
+
+      - name: Build release App Bundle (for Google Play)
+        run: flutter build appbundle --release
+
+      - name: Verify release signature (must NOT be the debug key)
+        run: |
+          $ANDROID_HOME/build-tools/35.0.0/apksigner verify --print-certs build/app/outputs/flutter-apk/app-release.apk | tee /tmp/sig.txt
+          if grep -qi "CN=Android Debug" /tmp/sig.txt; then
+            echo "::error::APK is signed with the debug key. Release signing failed."
+            exit 1
+          fi
+          echo "Release signature OK (not debug)."
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -60,15 +96,27 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 30
 
+      - name: Upload App Bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: toneshift-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 30
+
       - name: Create GitHub Release with APK
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: ToneShift Build ${{ github.run_number }}
-          files: build/app/outputs/flutter-apk/app-release.apk
+          files: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/bundle/release/app-release.aab
           body: |
             ToneShift APK, built automatically from the latest code on main.
+            Signed with the release key (same key every build, so updates work).
             Download app-release.apk below, install it on your Android phone, add your own Gemini API key in the app, and enable the floating pill in Settings, Accessibility, if you want it.
+            First install from GitHub will still show a Play Protect prompt: tap More details, then Install anyway. Do not turn Play Protect off. See README for the safe install steps and Samsung Auto Blocker.
+            The .aab file is for uploading to Google Play (Internal Testing track).
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

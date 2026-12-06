@@ -8,7 +8,22 @@ ToneShift is a Flutter + Kotlin hybrid app that adds AI rewriting to the keyboar
 
 Go to the Releases page of this repo and download `app-release.apk` from the latest build, or download the `toneshift-release-apk` artifact from the latest GitHub Actions run (Actions tab, latest "Build ToneShift APK" run, Artifacts section).
 
-Install the APK on your phone (allow "Install unknown apps" for your browser or Files app when Android asks).
+### Why Play Protect warns, and the safe way past it
+
+This is not a bug in the app, it is how Android treats any app that did not come from Google Play. Play Protect checks the developer's signing identity and reputation. Until recently ToneShift was signed with the **debug key** (`signingConfigs.debug` in `android/app/build.gradle`), which changes with every GitHub Actions run and is a publicly known key. Every build therefore looked like a brand new, unknown developer, so Play Protect blocked it and Samsung asked for "unknown source" permission again.
+
+That is fixed from the next build on: releases are now signed with one persistent release keystore (see "Release signing" below), so the signature stays the same across updates and Play Protect can build reputation for it. The first install from GitHub will still show a warning, that is expected for any non-Play app, but updates after that should be smoother.
+
+**Safe install, do this, do not turn Play Protect off:**
+
+1. Samsung only: Settings, Security and privacy, Auto Blocker, turn it **off** for this install (Auto Blocker blocks sideloading entirely on Samsung phones). Turn it back on after if you like.
+2. Download the APK in Chrome, tap it. When Android asks, allow "Install unknown apps" **for Chrome only**, not for every app.
+3. If Play Protect says "Unsafe app blocked" or "Unknown app", tap **More details, then Install anyway**. That installs this one app, it does not disable Play Protect.
+4. Do **not** turn off "Scan apps with Play Protect" globally, and do **not** disable Play Protect to install ToneShift. If you did that before, turn it back on: Play Store, profile icon, Play Protect, Settings, turn "Scan apps with Play Protect" back on.
+
+**The proper fix, no warning at all:** publish to Google Play. That is the only distribution that fully removes the Play Protect prompt. The cheapest path is the Play Console Internal Testing track (free after the one-time $25 developer account, up to 100 testers, no public listing, fast review). Even faster for a few friends: Play Console, Internal App Sharing, upload the APK/AAB and share the link, it installs without the Play Protect warning and expires after 60 days. The workflow now also builds `app-release.aab` for Play uploads.
+
+**What Play will ask for:** ToneShift uses an AccessibilityService, so Play requires an Accessibility declaration explaining why (rewriting text in the focused field, only on tap, no keystroke logging) and a privacy policy URL. A draft policy is in `PRIVACY.md`. Target SDK is now 35, which Play requires.
 
 ## Setup (2 minutes)
 
@@ -68,13 +83,38 @@ Or just push to `main` and let GitHub Actions build it: the workflow in `.github
 
 ## Privacy and security
 
-- Your API key is stored only in encrypted storage on your phone. It is never in this repo, never sent anywhere except Google Gemini's API as the `x-goog-api-key` header.
-- Text is sent to Gemini only when you tap a tone button. Nothing is read in the background, no keystrokes are logged.
-- The usage log stores only the preset name, input/output character counts, time, and success or failure. Never the text itself.
+- Your API key is stored only in encrypted storage on your phone (`EncryptedSharedPreferences`, AES256-GCM, via Android Keystore). It is never in this repo, never sent anywhere except Google Gemini's API as the `x-goog-api-key` header. If encrypted storage ever fails, the app refuses to save the key instead of falling back to plaintext (older builds had a plaintext fallback, removed in Dec 2026). Backups are disabled for the app (`allowBackup=false`), and no cleartext traffic is allowed.
+- **Honest limit: your text does leave your phone.** When you tap a tone, the selected / focused text is sent over HTTPS to Google Gemini (`generativelanguage.googleapis.com`, model `gemini-3.5-flash-lite`) and the rewrite comes back. That is the whole point of the app, but it means do not rewrite passwords, OTPs, bank details, or private messages you would not paste into an AI chatbot. The pill does not appear on password fields, and a rewrite is refused there, but the popup-menu flow relies on you not selecting sensitive text.
+- Text is sent to Gemini only when you tap a tone button. Nothing is read in the background, no keystrokes are logged. The AccessibilityService listens only for focus / window changes, not for every keystroke, and it reads the focused field only on tap.
+- The usage log stores only the preset name, input/output character counts, time, and success or failure. Never the text itself. Rewrites are capped at 5,000 input characters per tap.
+- No analytics, ads, or third-party trackers. The only network host is Google Gemini. No data is shared with ToneShift's developer: there is no server, the app talks directly from your phone to Google.
+- Your Gemini API key is yours: restrict it in Google Cloud Console to the Gemini API only, and to this Android app (package `com.toneshift.toneshift` + the release SHA-1) if you can. If a key ever leaks, revoke it in AI Studio and make a new one.
 - This is a personal sideloaded app, not a Play Store app. Review the Accessibility permission screen before enabling the pill, it is your phone and your call.
+
+## Release signing (maintainer only, do once)
+
+The release keystore is the app's identity. Lose it and you can never update the installed app, you would have to uninstall and reinstall, losing the saved key and presets. Back it up in two safe places, never commit it, never share it in chat.
+
+```bash
+# On your own machine (Android Studio's keytool, or JDK keytool):
+keytool -genkeypair -v -keystore toneshift-release.keystore \
+  -alias toneshift -keyalg RSA -keysize 2048 -validity 10000
+# Then base64 it (macOS: base64 -i toneshift-release.keystore)
+base64 -w 0 toneshift-release.keystore > toneshift-release.keystore.b64
+```
+
+In GitHub, repo Settings, Secrets and variables, Actions, add:
+`KEYSTORE_BASE64` (contents of the .b64 file), `KEYSTORE_PASSWORD`, `KEY_ALIAS` (`toneshift`), `KEY_PASSWORD`.
+
+The workflow decodes the keystore, creates `android/key.properties`, builds the APK and the AAB, and verifies the APK is **not** debug-signed. If the secrets are missing, the build fails on purpose instead of shipping a debug-signed release.
+
+To sign a local release build the same way, put the keystore at `android/app/toneshift-release.keystore` and create `android/key.properties` with the same four fields. Both files are git-ignored.
 
 ## Troubleshooting
 
+- "Unsafe app blocked" / Play Protect warning: see "Why Play Protect warns" above. Tap More details, Install anyway. Do not turn Play Protect off globally.
+- Samsung: install blocked with no prompt: Settings, Security and privacy, Auto Blocker, turn it off, then try again.
+- "App not installed" when updating: the old build was debug-signed and the new one is release-signed (or vice versa). Uninstall the old ToneShift once, then install the new release build. After that one reinstall, updates will work normally because the key stays the same.
 - ToneShift does not appear in the popup menu: highlight text in a normal editable field (Notes or WhatsApp), some apps like Chrome web pages and PDFs use their own selection menu. Try a different app first.
 - Pill does not appear: check ToneShift is ON in Settings, Accessibility, Installed apps, then tap into a text field. Some banking apps block accessibility overlays.
 - "API key is invalid (403)": create a fresh key in Google AI Studio, make sure you copied the whole key, save and test again in ToneShift.

@@ -20,6 +20,10 @@ object GeminiClient {
     class GeminiException(message: String) : Exception(message)
 
     private const val MODEL = "gemini-3.5-flash-lite"
+    // Bound the input so a huge paste cannot silently burn quota or
+    // exfiltrate a whole document in one tap. 5,000 chars is plenty for
+    // a message / email draft, the app's actual use case.
+    private const val MAX_INPUT_CHARS = 5000
     private const val ENDPOINT =
         "https://generativelanguage.googleapis.com/v1beta/models/$MODEL:generateContent"
 
@@ -62,6 +66,9 @@ object GeminiClient {
 
         val (draft, custom) = splitCustomInstruction(rawText.trim())
         if (draft.isEmpty()) throw GeminiException("Nothing to rewrite.")
+        if (draft.length > MAX_INPUT_CHARS) {
+            throw GeminiException("Text is too long to rewrite (max $MAX_INPUT_CHARS characters). Select a shorter passage.")
+        }
 
         val modeText = if (custom != null) {
             preset.instruction + " Additional specific instruction from the user: " + custom

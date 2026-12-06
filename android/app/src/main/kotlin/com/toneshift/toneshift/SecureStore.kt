@@ -40,30 +40,40 @@ object SecureStore {
         prefs?.let { return it }
         synchronized(this) {
             prefs?.let { return it }
-            val created: SharedPreferences = try {
-                val masterKey = MasterKey.Builder(context.applicationContext)
-                    .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-                    .build()
-                EncryptedSharedPreferences.create(
-                    context.applicationContext,
-                    FILE,
-                    masterKey,
-                    EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-                    EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
-                )
-            } catch (e: Exception) {
-                Log.e(TAG, "Encrypted prefs failed, using fallback", e)
-                context.applicationContext.getSharedPreferences(FALLBACK_FILE, Context.MODE_PRIVATE)
+            // Fail closed: if encrypted storage cannot be created, do NOT
+            // fall back to plaintext SharedPreferences. A plaintext fallback
+            // would store the Gemini API key unencrypted on disk.
+            // Delete any legacy plaintext fallback file left by older builds.
+            try {
+                context.applicationContext.deleteSharedPreferences(FALLBACK_FILE)
+            } catch (_: Exception) {
             }
+            val masterKey = MasterKey.Builder(context.applicationContext)
+                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                .build()
+            val created: SharedPreferences = EncryptedSharedPreferences.create(
+                context.applicationContext,
+                FILE,
+                masterKey,
+                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+            )
             prefs = created
             return created
         }
     }
 
-    fun getApiKey(context: Context): String? =
+    fun getApiKey(context: Context): String? = try {
         prefs(context).getString(KEY_API, null)?.trim()?.takeIf { it.isNotEmpty() }
+    } catch (e: Exception) {
+        // Encrypted storage unavailable: treat as "no key", never read/write plaintext.
+        Log.e(TAG, "Secure storage unavailable, no key returned", e)
+        null
+    }
 
     fun setApiKey(context: Context, key: String) {
+        // Throws IllegalStateException if encrypted storage is unavailable,
+        // so the caller can show an error instead of silently storing plaintext.
         prefs(context).edit().putString(KEY_API, key.trim()).apply()
     }
 
@@ -72,7 +82,12 @@ object SecureStore {
     }
 
     fun getPresets(context: Context): List<Preset> {
-        val raw = prefs(context).getString(KEY_PRESETS, null) ?: return defaultPresets
+        val raw = try {
+            prefs(context).getString(KEY_PRESETS, null)
+        } catch (e: Exception) {
+            Log.e(TAG, "Secure storage unavailable, using default presets", e)
+            return defaultPresets
+        } ?: return defaultPresets
         return try {
             val arr = JSONArray(raw)
             val out = mutableListOf<Preset>()
@@ -139,7 +154,11 @@ object SecureStore {
     }
 
     fun getUsageLog(context: Context): List<JSONObject> {
-        val raw = prefs(context).getString(KEY_LOG, null) ?: return emptyList()
+        val raw = try {
+            prefs(context).getString(KEY_LOG, null)
+        } catch (e: Exception) {
+            return emptyList()
+        } ?: return emptyList()
         return try {
             val arr = JSONArray(raw)
             val out = mutableListOf<JSONObject>()
