@@ -45,6 +45,7 @@ jobs:
           cp /tmp/toneshift-custom/proguard-rules.pro android/app/proguard-rules.pro || true
           cp /tmp/toneshift-custom/settings.gradle android/settings.gradle || true
           cp /tmp/toneshift-custom/gradle.properties android/gradle.properties || true
+          sed -i 's/gradle-[0-9.]*-all\.zip/gradle-8.7-all.zip/' android/gradle/wrapper/gradle-wrapper.properties
           echo "Final AndroidManifest:"
           cat android/app/src/main/AndroidManifest.xml
           ls android/app/src/main/kotlin/com/toneshift/toneshift/
@@ -82,7 +83,12 @@ jobs:
 
       - name: Verify release signature (must NOT be the debug key)
         run: |
-          $ANDROID_HOME/build-tools/35.0.0/apksigner verify --print-certs build/app/outputs/flutter-apk/app-release.apk | tee /tmp/sig.txt
+          APKSIGNER=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n 1)
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::apksigner not found in build-tools."
+            exit 1
+          fi
+          "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | tee /tmp/sig.txt
           if grep -qi "CN=Android Debug" /tmp/sig.txt; then
             echo "::error::APK is signed with the debug key. Release signing failed."
             exit 1
