@@ -46,6 +46,15 @@ jobs:
           cp /tmp/toneshift-custom/settings.gradle android/settings.gradle || true
           cp /tmp/toneshift-custom/gradle.properties android/gradle.properties || true
           sed -i 's/gradle-[0-9.]*-all\.zip/gradle-8.7-all.zip/' android/gradle/wrapper/gradle-wrapper.properties
+          # Guard the launcher icon: flutter create generates the default
+          # Flutter icon. Our custom icon lives in android/app/src/main/res/
+          # mipmap-* and must survive the scaffolding step above.
+          if [ ! -f "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" ]; then
+            echo "::error::Launcher icon missing after scaffolding. Expected android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"
+            exit 1
+          fi
+          echo "Launcher icon OK:"
+          ls android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
           echo "Final AndroidManifest:"
           cat android/app/src/main/AndroidManifest.xml
           ls android/app/src/main/kotlin/com/toneshift/toneshift/
@@ -115,14 +124,16 @@ jobs:
         with:
           tag_name: build-${{ github.run_number }}
           name: ToneShift Build ${{ github.run_number }}
-          files: |
-            build/app/outputs/flutter-apk/app-release.apk
-            build/app/outputs/bundle/release/app-release.aab
+          # APK only in the release. The AAB cannot be installed on a phone,
+          # it is only for uploading to Google Play, and it stays available
+          # as a workflow artifact (toneshift-release-aab) for 30 days.
+          files: build/app/outputs/flutter-apk/app-release.apk
           body: |
             ToneShift APK, built automatically from the latest code on main.
             Signed with the release key (same key every build, so updates work).
             Download app-release.apk below, install it on your Android phone, add your own Gemini API key in the app, and enable the floating pill in Settings, Accessibility, if you want it.
             First install from GitHub will still show a Play Protect prompt: tap More details, then Install anyway. Do not turn Play Protect off. See README for the safe install steps and Samsung Auto Blocker.
-            The .aab file is for uploading to Google Play (Internal Testing track).
+            There is no AAB file in this release on purpose: an AAB cannot be installed on a phone, it is only for Google Play. The AAB for this build is in the workflow run's artifacts, under toneshift-release-aab.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+

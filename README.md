@@ -1,5 +1,7 @@
 # ToneShift
 
+<img src="icon-512.png" alt="ToneShift icon: gold TS with a rewrite arrow on navy" width="128">
+
 Rewrite text inline in any Android app, without giving up Gboard.
 
 ToneShift is a Flutter + Kotlin hybrid app that adds AI rewriting to the keyboard you already use. Highlight text anywhere and pick a tone from the popup menu, or tap a floating pill while typing. It uses your own Gemini API key, stored encrypted on your phone only.
@@ -7,6 +9,8 @@ ToneShift is a Flutter + Kotlin hybrid app that adds AI rewriting to the keyboar
 ## Download the APK
 
 Go to the Releases page of this repo and download `app-release.apk` from the latest build, or download the `toneshift-release-apk` artifact from the latest GitHub Actions run (Actions tab, latest "Build ToneShift APK" run, Artifacts section).
+
+The release contains only the APK. There is no AAB file in the release on purpose: an AAB cannot be installed on a phone, it is only for uploading to Google Play. The AAB for each build is in that workflow run's artifacts, under `toneshift-release-aab`.
 
 ### Why Play Protect warns, and the safe way past it
 
@@ -129,7 +133,7 @@ android/app/src/main/AndroidManifest.xml                          Both hooks reg
 android/app/src/main/kotlin/com/toneshift/toneshift/
   MainActivity.kt                                                 MethodChannel bridge to Flutter
   SecureStore.kt                                                  Encrypted key, presets, usage log
-  GeminiClient.kt                                                 Gemini 2.5 Flash call, // parsing, cleanup
+  GeminiClient.kt                                                 Gemini 3.5 Flash Lite call, // parsing, cleanup
   ProcessTextActivity.kt                                          Hook 1: selection popup menu
   ToneShiftAccessibilityService.kt                                Hook 2: floating pill, Undo
 android/app/src/main/res/layout/activity_process_text.xml         Popup sheet UI
