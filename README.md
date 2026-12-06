@@ -5,6 +5,7 @@
 <img src="icon-512.png" alt="ToneShift icon: gold TS with a rewrite arrow on navy" width="128">
 
 Rewrite text inline in any Android app, without giving up Gboard.
+Website: https://swagat27.github.io/toneshift/
 
 ToneShift is open source under the MIT License. You are free to use it, fork it, modify it, and share it, including for commercial use, as long as you keep the copyright notice in the LICENSE file. See [LICENSE](LICENSE) for the full text, and [PRIVACY.md](PRIVACY.md) for what the app does with your data.
 
