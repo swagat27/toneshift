@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ToneShift Privacy Policy</title>
+<meta name="description" content="ToneShift privacy policy. There is no ToneShift server and no ToneShift account. Your Gemini API key stays encrypted on your phone.">
+<link rel="icon" type="image/png" href="assets/icon.png">
+<style>
+  :root {
+    --navy: #0d1220;
+    --navy2: #101f41;
+    --navy3: #16233f;
+    --gold: #d4af69;
+    --gold-soft: #e8c98a;
+    --text: #f5f5f5;
+    --muted: #b8c0d4;
+    --border: #2a3a5c;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--navy);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.6;
+    font-size: 17px;
+  }
+  a { color: var(--gold); }
+  a:hover { color: var(--gold-soft); }
+  .wrap { max-width: 800px; margin: 0 auto; padding: 0 20px; }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(13, 18, 32, 0.96);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav { display: flex; align-items: center; gap: 16px; padding: 12px 20px; max-width: 960px; margin: 0 auto; }
+  .nav img { width: 36px; height: 36px; border-radius: 9px; }
+  .nav .brand { font-weight: 700; font-size: 19px; color: var(--text); text-decoration: none; }
+  .nav .brand span { color: var(--gold); }
+  .nav-links { margin-left: auto; display: flex; gap: 18px; flex-wrap: wrap; }
+  .nav-links a { color: var(--muted); text-decoration: none; font-size: 15px; }
+  .nav-links a:hover { color: var(--gold); }
+  main { padding: 56px 0 64px; }
+  h1 { font-size: 36px; line-height: 1.2; margin-bottom: 8px; }
+  h1 span { color: var(--gold); }
+  h2 { font-size: 24px; color: var(--gold); margin: 36px 0 10px; }
+  p, li { color: var(--muted); }
+  p + p { margin-top: 12px; }
+  .updated { color: var(--muted); font-size: 15px; margin-bottom: 8px; }
+  ul { margin: 12px 0 0 22px; }
+  li { margin-bottom: 10px; }
+  li strong, p strong { color: var(--text); }
+  code { color: var(--gold-soft); font-size: 15px; }
+  footer { border-top: 1px solid var(--border); padding: 36px 0 48px; color: var(--muted); font-size: 15px; }
+  footer .links { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 14px; }
+  @media (max-width: 640px) {
+    h1 { font-size: 29px; }
+    .nav-links { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <nav class="nav">
+    <img src="assets/icon.png" alt="ToneShift icon">
+    <a class="brand" href="index.html">Tone<span>Shift</span></a>
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="index.html#how">How it works</a>
+      <a href="index.html#privacy">Privacy</a>
+      <a href="index.html#faq">FAQ</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <div class="wrap">
+    <h1>ToneShift <span>Privacy Policy</span></h1>
+    <p class="updated">Last updated: 6 December 2026</p>
+    <p>ToneShift rewrites text you select, in any Android app, using your own Google Gemini API key. There is no ToneShift server and no ToneShift account.</p>
+
+    <h2>What the app collects and sends</h2>
+    <ul>
+      <li><strong>Text you choose to rewrite.</strong> When you tap a tone, the selected text (popup menu) or the focused field's text (floating pill) is sent over HTTPS to Google Gemini (<code>generativelanguage.googleapis.com</code>) and the rewritten text is returned. Nothing else is sent to Gemini. Text is sent only when you tap a tone.</li>
+      <li><strong>Your Gemini API key.</strong> Stored encrypted on your device only (<code>EncryptedSharedPreferences</code>, AES256-GCM, Android Keystore). It is sent only to Google Gemini as the <code>x-goog-api-key</code> header. It is never sent to the developer or any other party.</li>
+      <li><strong>Usage log, on your device only.</strong> Preset name, input/output character counts, time, and success/failure. Never the text itself. This log never leaves your phone.</li>
+      <li><strong>No other personal data.</strong> ToneShift does not collect your name, email, contacts, location, device identifiers, or browsing history. It has no analytics, ads, or third-party trackers. The only network host it contacts is Google Gemini.</li>
+    </ul>
+
+    <h2>What Google receives</h2>
+    <p>Google Gemini receives the text you send for rewriting and your API key, under Google's own terms and privacy policy. Do not rewrite passwords, OTPs, payment details, or other sensitive text you would not paste into an AI chatbot. The floating pill does not appear on password fields.</p>
+
+    <h2>Accessibility Service</h2>
+    <p>The floating pill uses Android's AccessibilityService to detect a focused editable field, show the pill, read that field only when you tap a rewrite button, and write the rewrite back. It does not log keystrokes, does not read text in the background, and does not read password fields.</p>
+
+    <h2>Data retention and deletion</h2>
+    <p>All data lives on your device. Uninstalling ToneShift deletes it. Backups are disabled for the app, so the encrypted key is not backed up to Google. To delete the key sooner, open ToneShift and tap "Remove key", or clear the app's storage in Android Settings.</p>
+
+    <h2>Contact</h2>
+    <p>Swagat Baghel, developer of ToneShift. Contact via the GitHub repository: <a href="https://github.com/swagat27/toneshift">https://github.com/swagat27/toneshift</a></p>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="links">
+      <a href="index.html">Home</a>
+      <a href="https://github.com/swagat27/toneshift">GitHub</a>
+      <a href="https://github.com/swagat27/toneshift/releases">Releases</a>
+      <a href="https://github.com/swagat27/toneshift/blob/main/LICENSE">MIT License</a>
+    </div>
+    <p>ToneShift is free and open source under the MIT License. Built by Swagat Baghel. ToneShift is distributed from GitHub only.</p>
+  </div>
+</footer>
+
+</body>
+</html>
