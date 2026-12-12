@@ -9,6 +9,21 @@ import 'package:flutter/services.dart';
 /// and the AccessibilityService can read it without waking Flutter.
 const MethodChannel _channel = MethodChannel('com.toneshift/native');
 
+// ToneShift Blue + White palette.
+const Color _blue = Color(0xFF2563EB);
+const Color _deepBlue = Color(0xFF1D4ED8);
+const Color _sky = Color(0xFF38BDF8);
+const Color _tint = Color(0xFFEFF6FF);
+const Color _surface = Color(0xFFF8FAFC);
+const Color _ink = Color(0xFF0F172A);
+const Color _muted = Color(0xFF64748B);
+const Color _border = Color(0xFFE2E8F0);
+const Color _blueBorder = Color(0xFFBFDBFE);
+const Color _darkBg = Color(0xFF0B1220);
+const Color _darkCard = Color(0xFF131E33);
+const Color _darkBorder = Color(0xFF1E3A5F);
+const Color _darkMuted = Color(0xFF94A3B8);
+
 void main() {
   runApp(const ToneShiftApp());
 }
@@ -23,19 +38,272 @@ class ToneShiftApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.amber,
-          brightness: Brightness.dark,
+          seedColor: _blue,
+          brightness: Brightness.light,
+        ).copyWith(
+          primary: _blue,
+          onPrimary: Colors.white,
+          secondary: _sky,
+          surface: Colors.white,
+          onSurface: _ink,
+          primaryContainer: _tint,
+          onPrimaryContainer: _deepBlue,
+          outline: _blueBorder,
         ),
         useMaterial3: true,
+        scaffoldBackgroundColor: _surface,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Colors.white,
+          foregroundColor: _ink,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          shape: Border(bottom: BorderSide(color: _border)),
+          titleTextStyle: TextStyle(
+            color: _ink,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.2,
+          ),
+        ),
+        cardTheme: CardThemeData(
+          color: Colors.white,
+          elevation: 0,
+          margin: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: _border),
+          ),
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            backgroundColor: _blue,
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            textStyle: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: _deepBlue,
+            side: const BorderSide(color: _blueBorder),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            textStyle: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(
+            foregroundColor: _deepBlue,
+            textStyle: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: Colors.white,
+          labelStyle: const TextStyle(color: _muted),
+          hintStyle: const TextStyle(color: _muted),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: _blue, width: 1.5),
+          ),
+        ),
+        chipTheme: ChipThemeData(
+          backgroundColor: _tint,
+          labelStyle: const TextStyle(color: _deepBlue),
+          side: const BorderSide(color: _blueBorder),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(999),
+          ),
+        ),
+        dividerTheme: const DividerThemeData(color: _border, thickness: 1),
+        listTileTheme: const ListTileThemeData(
+          iconColor: _muted,
+          textColor: _ink,
+          titleTextStyle: TextStyle(
+            color: _ink,
+            fontSize: 15,
+            fontWeight: FontWeight.w500,
+          ),
+          subtitleTextStyle: TextStyle(
+            color: _muted,
+            fontSize: 13,
+            height: 1.4,
+          ),
+        ),
+        dialogTheme: DialogThemeData(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          titleTextStyle: const TextStyle(
+            color: _ink,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        snackBarTheme: SnackBarThemeData(
+          backgroundColor: _ink,
+          contentTextStyle: const TextStyle(color: Colors.white),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        progressIndicatorTheme:
+            const ProgressIndicatorThemeData(color: _blue),
+        textTheme: const TextTheme(
+          titleLarge: TextStyle(
+            color: _ink,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.2,
+          ),
+          titleMedium: TextStyle(
+            color: _ink,
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.2,
+          ),
+          bodyMedium: TextStyle(color: _ink, fontSize: 14, height: 1.45),
+          bodySmall: TextStyle(color: _muted, fontSize: 13, height: 1.4),
+          labelLarge: TextStyle(fontWeight: FontWeight.w600),
+        ),
       ),
       darkTheme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.amber,
+          seedColor: _blue,
           brightness: Brightness.dark,
+        ).copyWith(
+          primary: _sky,
+          onPrimary: _darkBg,
+          secondary: _sky,
+          surface: _darkCard,
+          onSurface: Colors.white,
+          primaryContainer: _darkBorder,
+          onPrimaryContainer: Colors.white,
+          outline: _darkBorder,
         ),
         useMaterial3: true,
+        scaffoldBackgroundColor: _darkBg,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: _darkBg,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          shape: Border(bottom: BorderSide(color: _darkBorder)),
+          titleTextStyle: TextStyle(
+            color: Colors.white,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.2,
+          ),
+        ),
+        cardTheme: CardThemeData(
+          color: _darkCard,
+          elevation: 0,
+          margin: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: _darkBorder),
+          ),
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            backgroundColor: _blue,
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            textStyle: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: _sky,
+            side: const BorderSide(color: _darkBorder),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            textStyle: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(
+            foregroundColor: _sky,
+            textStyle: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: _darkBg,
+          labelStyle: const TextStyle(color: _darkMuted),
+          hintStyle: const TextStyle(color: _darkMuted),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: _darkBorder),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: _darkBorder),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: _sky, width: 1.5),
+          ),
+        ),
+        listTileTheme: const ListTileThemeData(
+          iconColor: _darkMuted,
+          textColor: Colors.white,
+          titleTextStyle: TextStyle(
+            color: Colors.white,
+            fontSize: 15,
+            fontWeight: FontWeight.w500,
+          ),
+          subtitleTextStyle: TextStyle(
+            color: _darkMuted,
+            fontSize: 13,
+            height: 1.4,
+          ),
+        ),
+        progressIndicatorTheme:
+            const ProgressIndicatorThemeData(color: _sky),
+        textTheme: const TextTheme(
+          titleLarge: TextStyle(
+            color: Colors.white,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.2,
+          ),
+          titleMedium: TextStyle(
+            color: Colors.white,
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.2,
+          ),
+          bodyMedium:
+              TextStyle(color: Colors.white, fontSize: 14, height: 1.45),
+          bodySmall:
+              TextStyle(color: _darkMuted, fontSize: 13, height: 1.4),
+          labelLarge: TextStyle(fontWeight: FontWeight.w600),
+        ),
       ),
-      themeMode: ThemeMode.dark,
+      themeMode: ThemeMode.light,
       home: const HomeScreen(),
     );
   }
@@ -168,15 +436,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       builder: (context) => AlertDialog(
         title: const Text('Enable ToneShift Floating Pill'),
         content: const Text(
-          'ToneShift uses Android\'s Accessibility Service only to detect when an editable text box is focused and show the floating pill.\n\n'
-          '• It reads the focused field only when you tap a rewrite button.\n'
-          '• That text is sent over HTTPS to Google Gemini using your API key.\n'
-          '• It never logs keystrokes, never reads in the background, and skips password fields and fields that look like OTP or PIN entry.',
+          'ToneShift uses Android\'s Accessibility Service only to detect when a text box is focused, show the floating rewrite pill, read that field when you tap a tone, and replace it with the rewrite.\n\n'
+          'It never logs keystrokes, reads text in the background, or reads fields marked as passwords or detected as OTP/PIN entry. Text is sent only to Google Gemini when you tap a button.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Not now'),
+            child: const Text('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
@@ -204,8 +470,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _savePresets() async {
+    final json = jsonEncode(_presets.map((p) => p.toJson()).toList());
     try {
-      final json = jsonEncode(_presets.map((p) => p.toJson()).toList());
       await _channel.invokeMethod('savePresets', {'json': json});
       _showSnack('Presets saved. The pill and popup menu will use them now.');
     } on PlatformException catch (e) {
@@ -325,11 +591,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('ToneShift')),
+      appBar: AppBar(
+        title: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: _blue,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.swap_horiz,
+                  color: Colors.white, size: 20),
+            ),
+            const SizedBox(width: 12),
+            const Text('ToneShift'),
+          ],
+        ),
+      ),
       body: RefreshIndicator(
+        color: _blue,
         onRefresh: _refresh,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: [
             _statusCard(),
             const SizedBox(height: 16),
@@ -349,7 +633,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget _statusCard() {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -392,7 +676,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget _apiKeyCard() {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -403,6 +687,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               _hasKey
                   ? 'Saved key: ${_maskedKey ?? ''}. It is stored encrypted on this device only, and sent only to Google Gemini.'
                   : 'Free key: open Google AI Studio, create an API key, paste it here. It never leaves this device except to call Gemini.',
+              style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 12),
             TextField(
@@ -410,7 +695,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               obscureText: true,
               decoration: const InputDecoration(
                 labelText: 'Paste Gemini API key',
-                border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
@@ -436,7 +720,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget _presetsCard() {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -459,8 +743,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ],
             ),
             const SizedBox(height: 4),
-            const Text(
-                'These buttons appear in the popup menu and on the floating pill. Tap one to change what it tells Gemini.'),
+            Text(
+              'These buttons appear in the popup menu and on the floating pill. Tap one to change what it tells Gemini.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
             const SizedBox(height: 8),
             ..._presets.asMap().entries.map(
                   (entry) => ListTile(
@@ -471,7 +757,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    trailing: const Icon(Icons.edit_outlined),
+                    trailing:
+                        const Icon(Icons.edit_outlined, color: _blue),
                     onTap: () => _editPreset(entry.key),
                   ),
                 ),
@@ -488,22 +775,30 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Widget _howToCard() {
     return const Card(
+      color: _tint,
       child: Padding(
-        padding: EdgeInsets.all(16),
+        padding: EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('How to use it, with Gboard untouched',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                style: TextStyle(
+                    color: _ink,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.2)),
             SizedBox(height: 12),
             Text(
-                '1. Popup menu: type normally in WhatsApp, Gmail, LinkedIn, anywhere. Highlight the text, tap ToneShift in the popup menu, pick Shorten or Formal. The highlighted text is replaced in place.'),
+                '1. Popup menu: type normally in WhatsApp, Gmail, LinkedIn, anywhere. Highlight the text, tap ToneShift in the popup menu, pick Shorten or Formal. The highlighted text is replaced in place.',
+                style: TextStyle(color: _muted, fontSize: 13, height: 1.45)),
             SizedBox(height: 8),
             Text(
-                '2. Floating pill: with the pill enabled, tap it while a text field is focused, pick a tone, and the whole field is rewritten. Tap Undo to get your original back. Drag the pill to move it.'),
+                '2. Floating pill: with the pill enabled, tap it while a text field is focused, pick a tone, and the whole field is rewritten. Tap Undo to get your original back. Drag the pill to move it.',
+                style: TextStyle(color: _muted, fontSize: 13, height: 1.45)),
             SizedBox(height: 8),
             Text(
-                '3. Custom instruction trick: end any draft with // and your instruction.\nExample: "cant come today sick // formal excuse to professor"\nExample: "kal meeting hai bhai bhoolna mat // make it polite and professional"'),
+                '3. Custom instruction trick: end any draft with // and your instruction.\nExample: "cant come today sick // formal excuse to professor"\nExample: "kal meeting hai bhai bhoolna mat // make it polite and professional"',
+                style: TextStyle(color: _muted, fontSize: 13, height: 1.45)),
           ],
         ),
       ),
@@ -513,7 +808,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget _usageCard() {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -533,7 +828,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ],
             ),
             if (_usageLog.isEmpty)
-              const Text('Nothing yet. Your rewrites will show here, mode and size only, never the text itself.')
+              Text(
+                'Nothing yet. Your rewrites will show here, mode and size only, never the text itself.',
+                style: Theme.of(context).textTheme.bodySmall,
+              )
             else
               ..._usageLog.take(20).map((e) {
                 final map = e as Map<dynamic, dynamic>;
@@ -547,6 +845,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         ? Icons.check_circle_outline
                         : Icons.error_outline,
                     size: 20,
+                    color:
+                        map['success'] == true ? Colors.green : Colors.orange,
                   ),
                   title: Text('${map['mode']} , ${map['inputChars']} to ${map['outputChars']} chars'),
                   subtitle: Text(ts.toString()),

@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-<img src="icon-512.png" alt="ToneShift icon: gold TS with a rewrite arrow on navy" width="128">
+<img src="icon-512.png" alt="ToneShift icon: white t with an upward arrow on blue" width="128">
 
 Rewrite text inline in any Android app, without giving up Gboard.
 Website: https://swagat27.github.io/toneshift/
