@@ -75,7 +75,7 @@ dependencies {
     // Note: androidx.security:security-crypto 1.1.0 is deprecated upstream; retained intentionally
     // for fail-closed Keystore-backed EncryptedSharedPreferences until a Tink/DataStore migration.
     implementation("androidx.security:security-crypto:1.1.0")
-    implementation("com.squareup.okhttp3:okhttp:5.3.2")
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
     implementation("androidx.appcompat:appcompat:1.8.0")
     implementation("com.google.android.material:material:1.14.0")
     implementation("androidx.constraintlayout:constraintlayout:2.2.2")
