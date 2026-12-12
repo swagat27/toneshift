@@ -3,9 +3,12 @@ package com.toneshift.toneshift
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.graphics.Typeface
+import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -39,6 +42,15 @@ class ProcessTextActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_process_text)
 
+        // Frosted glass sheet: blur the source app behind us on Android 12+.
+        // Older versions fall back to the translucent glass drawable.
+        if (Build.VERSION.SDK_INT >= 31) {
+            val attrs = window.attributes
+            attrs.flags = attrs.flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+            attrs.blurBehindRadius = (24 * resources.displayMetrics.density).toInt()
+            window.attributes = attrs
+        }
+
         originalText = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString().orEmpty()
         isReadOnly = intent.getBooleanExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, false)
 
@@ -64,8 +76,9 @@ class ProcessTextActivity : Activity() {
     private fun makeChip(label: String, onClick: () -> Unit): TextView {
         val tv = TextView(this)
         tv.text = label
-        tv.setTextColor(0xFFFFFFFF.toInt())
+        tv.setTextColor(getColor(R.color.toneshift_chip_text))
         tv.textSize = 14f
+        tv.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         tv.gravity = Gravity.CENTER
         tv.setBackgroundResource(R.drawable.chip_bg)
         val params = LinearLayout.LayoutParams(

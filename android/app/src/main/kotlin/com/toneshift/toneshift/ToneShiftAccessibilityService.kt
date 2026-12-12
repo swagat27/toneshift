@@ -2,6 +2,8 @@ package com.toneshift.toneshift
 
 import android.accessibilityservice.AccessibilityService
 import android.graphics.PixelFormat
+import android.graphics.Typeface
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -13,6 +15,7 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -141,9 +144,16 @@ class ToneShiftAccessibilityService : AccessibilityService() {
         params.gravity = Gravity.END or Gravity.CENTER_VERTICAL
         params.x = 8
         params.y = 0
+        // Frosted glass: blur whatever is behind the pill on Android 12+.
+        // Older versions and OEMs that ignore overlay blur fall back to
+        // the translucent glass drawables.
+        if (Build.VERSION.SDK_INT >= 31) {
+            params.flags = params.flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+            params.blurBehindRadius = (24 * resources.displayMetrics.density).toInt()
+        }
         pillParams = params
 
-        val pillButton = view.findViewById<TextView>(R.id.pillButton)
+        val pillButton = view.findViewById<ImageView>(R.id.pillButton)
         pillButton.setOnClickListener {
             expanded = !expanded
             view.findViewById<HorizontalScrollView>(R.id.chipScroll).visibility =
@@ -230,8 +240,9 @@ class ToneShiftAccessibilityService : AccessibilityService() {
     private fun makeChip(label: String, onClick: () -> Unit): TextView {
         val tv = TextView(this)
         tv.text = label
-        tv.setTextColor(0xFFFFFFFF.toInt())
-        tv.textSize = 13f
+        tv.setTextColor(getColor(R.color.toneshift_chip_text))
+        tv.textSize = 14f
+        tv.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         tv.gravity = Gravity.CENTER
         tv.setBackgroundResource(R.drawable.chip_bg)
         val params = LinearLayout.LayoutParams(

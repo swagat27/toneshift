@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -28,8 +29,63 @@ void main() {
   runApp(const ToneShiftApp());
 }
 
-class ToneShiftApp extends StatelessWidget {
+class ToneShiftApp extends StatefulWidget {
   const ToneShiftApp({super.key});
+
+  @override
+  State<ToneShiftApp> createState() => _ToneShiftAppState();
+}
+
+class _ToneShiftAppState extends State<ToneShiftApp> {
+  ThemeMode _themeMode = ThemeMode.light;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadThemeMode();
+  }
+
+  Future<void> _loadThemeMode() async {
+    try {
+      final mode = await _channel.invokeMethod<String>('getThemeMode');
+      if (!mounted) return;
+      setState(() => _themeMode = _themeModeFromName(mode));
+    } catch (_) {
+      // Keep the light default when the native side cannot answer.
+    }
+  }
+
+  void _setThemeMode(ThemeMode mode) async {
+    setState(() => _themeMode = mode);
+    try {
+      await _channel
+          .invokeMethod('setThemeMode', {'mode': _themeModeName(mode)});
+    } catch (_) {
+      // The choice still applies for this session if persisting fails.
+    }
+  }
+
+  static ThemeMode _themeModeFromName(String? name) {
+    switch (name) {
+      case 'dark':
+        return ThemeMode.dark;
+      case 'system':
+        return ThemeMode.system;
+      default:
+        return ThemeMode.light;
+    }
+  }
+
+  static String _themeModeName(ThemeMode mode) {
+    switch (mode) {
+      case ThemeMode.dark:
+        return 'dark';
+      case ThemeMode.system:
+        return 'system';
+      case ThemeMode.light:
+        return 'light';
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -303,8 +359,11 @@ class ToneShiftApp extends StatelessWidget {
           labelLarge: TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
-      themeMode: ThemeMode.light,
-      home: const HomeScreen(),
+      themeMode: _themeMode,
+      home: HomeScreen(
+        themeMode: _themeMode,
+        onThemeModeChanged: _setThemeMode,
+      ),
     );
   }
 }
@@ -330,7 +389,14 @@ class Preset {
 }
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({
+    super.key,
+    required this.themeMode,
+    required this.onThemeModeChanged,
+  });
+
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -590,19 +656,44 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (_loading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final topInset = MediaQuery.of(context).padding.top;
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        shape: const Border(
+          bottom: BorderSide(color: Colors.transparent),
+        ),
+        flexibleSpace: ClipRect(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+            child: Container(
+              decoration: BoxDecoration(
+                color: (isDark ? _darkBg : Colors.white)
+                    .withValues(alpha: 0.72),
+                border: Border(
+                  bottom: BorderSide(
+                    color: isDark ? _darkBorder : _border,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
         title: Row(
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: _blue,
-                borderRadius: BorderRadius.circular(10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Image.asset(
+                'assets/logo.png',
+                width: 36,
+                height: 36,
+                fit: BoxFit.cover,
               ),
-              child: const Icon(Icons.swap_horiz,
-                  color: Colors.white, size: 20),
             ),
             const SizedBox(width: 12),
             const Text('ToneShift'),
@@ -611,11 +702,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ),
       body: RefreshIndicator(
         color: _blue,
+        edgeOffset: topInset + kToolbarHeight,
         onRefresh: _refresh,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            topInset + kToolbarHeight + 16,
+            16,
+            24,
+          ),
           children: [
             _statusCard(),
+            const SizedBox(height: 16),
+            _appearanceCard(),
             const SizedBox(height: 16),
             _apiKeyCard(),
             const SizedBox(height: 16),
@@ -670,6 +770,69 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ),
       title: Text(label),
       subtitle: Text(ok ? 'Ready' : 'Not set up yet'),
+    );
+  }
+
+  Widget _appearanceCard() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Appearance',
+                style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(
+              'Choose how ToneShift looks on this device.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<ThemeMode>(
+                showSelectedIcon: false,
+                style: SegmentedButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  foregroundColor: isDark ? _darkMuted : _muted,
+                  selectedBackgroundColor: isDark ? _darkBorder : _tint,
+                  selectedForegroundColor:
+                      isDark ? Colors.white : _deepBlue,
+                  side: BorderSide(
+                    color: isDark ? _darkBorder : _blueBorder,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  textStyle: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                segments: const [
+                  ButtonSegment<ThemeMode>(
+                    value: ThemeMode.light,
+                    icon: Icon(Icons.light_mode),
+                    label: Text('Light'),
+                  ),
+                  ButtonSegment<ThemeMode>(
+                    value: ThemeMode.dark,
+                    icon: Icon(Icons.dark_mode),
+                    label: Text('Dark'),
+                  ),
+                  ButtonSegment<ThemeMode>(
+                    value: ThemeMode.system,
+                    icon: Icon(Icons.phone_android),
+                    label: Text('System'),
+                  ),
+                ],
+                selected: {widget.themeMode},
+                onSelectionChanged: (selection) {
+                  widget.onThemeModeChanged(selection.first);
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -774,31 +937,34 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Widget _howToCard() {
-    return const Card(
-      color: _tint,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final titleColor = isDark ? Colors.white : _ink;
+    final bodyColor = isDark ? _darkMuted : _muted;
+    return Card(
+      color: isDark ? const Color(0xFF12233F) : _tint,
       child: Padding(
-        padding: EdgeInsets.all(20),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('How to use it, with Gboard untouched',
                 style: TextStyle(
-                    color: _ink,
+                    color: titleColor,
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.2)),
-            SizedBox(height: 12),
+            const SizedBox(height: 12),
             Text(
                 '1. Popup menu: type normally in WhatsApp, Gmail, LinkedIn, anywhere. Highlight the text, tap ToneShift in the popup menu, pick Shorten or Formal. The highlighted text is replaced in place.',
-                style: TextStyle(color: _muted, fontSize: 13, height: 1.45)),
-            SizedBox(height: 8),
+                style: TextStyle(color: bodyColor, fontSize: 13, height: 1.45)),
+            const SizedBox(height: 8),
             Text(
                 '2. Floating pill: with the pill enabled, tap it while a text field is focused, pick a tone, and the whole field is rewritten. Tap Undo to get your original back. Drag the pill to move it.',
-                style: TextStyle(color: _muted, fontSize: 13, height: 1.45)),
-            SizedBox(height: 8),
+                style: TextStyle(color: bodyColor, fontSize: 13, height: 1.45)),
+            const SizedBox(height: 8),
             Text(
                 '3. Custom instruction trick: end any draft with // and your instruction.\nExample: "cant come today sick // formal excuse to professor"\nExample: "kal meeting hai bhai bhoolna mat // make it polite and professional"',
-                style: TextStyle(color: _muted, fontSize: 13, height: 1.45)),
+                style: TextStyle(color: bodyColor, fontSize: 13, height: 1.45)),
           ],
         ),
       ),

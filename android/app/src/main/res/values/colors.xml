@@ -5,4 +5,7 @@
     <color name="toneshift_accent">#2563EB</color>
     <color name="toneshift_text">#0F172A</color>
     <color name="toneshift_muted">#64748B</color>
+    <color name="toneshift_chip_text">#1D4ED8</color>
+    <color name="toneshift_chip_border">#BFDBFE</color>
+    <color name="toneshift_glass_border">#D9E6F5</color>
 </resources>

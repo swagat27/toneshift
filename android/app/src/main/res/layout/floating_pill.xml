@@ -5,15 +5,16 @@
     android:layout_height="wrap_content"
     android:orientation="vertical">
 
-    <TextView
+    <ImageView
         android:id="@+id/pillButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:background="@drawable/pill_bg"
-        android:text="TS  Rewrite"
-        android:textColor="@color/toneshift_accent"
-        android:textSize="13sp"
-        android:textStyle="bold" />
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="end"
+        android:background="@drawable/pill_glass_circle"
+        android:contentDescription="ToneShift rewrite"
+        android:padding="4dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/pill_logo" />
 
     <HorizontalScrollView
         android:id="@+id/chipScroll"
@@ -38,5 +39,6 @@
         android:layout_height="24dp"
         android:layout_gravity="center_horizontal"
         android:layout_marginTop="6dp"
+        android:indeterminateTint="@color/toneshift_accent"
         android:visibility="gone" />
 </LinearLayout>

@@ -104,6 +104,23 @@ class MainActivity : FlutterActivity() {
                         SecureStore.clearUsageLog(this)
                         result.success(true)
                     }
+                    "getThemeMode" -> {
+                        val prefs = getSharedPreferences("toneshift_ui", Context.MODE_PRIVATE)
+                        val mode = prefs.getString("theme_mode", "light")
+                        result.success(
+                            if (mode == "dark" || mode == "system") mode else "light"
+                        )
+                    }
+                    "setThemeMode" -> {
+                        val mode = call.argument<String>("mode")
+                        val validated =
+                            if (mode == "dark" || mode == "system") mode else "light"
+                        getSharedPreferences("toneshift_ui", Context.MODE_PRIVATE)
+                            .edit()
+                            .putString("theme_mode", validated)
+                            .apply()
+                        result.success(true)
+                    }
                     else -> result.notImplemented()
                 }
             }

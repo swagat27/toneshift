@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="toneshift_bg">#0B1220</color>
+    <color name="toneshift_card">#131E33</color>
+    <color name="toneshift_accent">#38BDF8</color>
+    <color name="toneshift_text">#FFFFFF</color>
+    <color name="toneshift_muted">#94A3B8</color>
+    <color name="toneshift_chip_text">#FFFFFF</color>
+    <color name="toneshift_chip_border">#2A4A73</color>
+    <color name="toneshift_glass_border">#2A4A73</color>
+</resources>
