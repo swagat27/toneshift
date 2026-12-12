@@ -32,7 +32,7 @@ That is fixed from the next build on: releases are now signed with one persisten
 
 **The proper fix, no warning at all:** publish to Google Play. That is the only distribution that fully removes the Play Protect prompt. The cheapest path is the Play Console Internal Testing track (free after the one-time $25 developer account, up to 100 testers, no public listing, fast review). Even faster for a few friends: Play Console, Internal App Sharing, upload the APK/AAB and share the link, it installs without the Play Protect warning and expires after 60 days. The workflow now also builds `app-release.aab` for Play uploads.
 
-**What Play will ask for:** ToneShift uses an AccessibilityService, so Play requires an Accessibility declaration explaining why (rewriting text in the focused field, only on tap, no keystroke logging) and a privacy policy URL. A draft policy is in `PRIVACY.md`. Target SDK is now 35, which Play requires.
+**What Play will ask for:** ToneShift uses an AccessibilityService, so Play requires an Accessibility declaration explaining why (rewriting text in the focused field, only on tap, no keystroke logging), an in-app prominent disclosure before opening Accessibility settings, and a privacy policy URL (in `PRIVACY.md`). Target SDK is 36 (Android 16), meeting Google Play's current requirement.
 
 ## Setup (2 minutes)
 
@@ -71,29 +71,22 @@ Gemini call (`GeminiClient.kt`): model `gemini-3.5-flash-lite`, temperature 0.25
 
 ## Build it yourself
 
-Prerequisites: Flutter SDK 3.24+, Android Studio or Android SDK, Java 17.
+Prerequisites: Flutter SDK 3.50+, Android Studio or Android SDK (API 36), Java 17.
 
 ```bash
 git clone https://github.com/swagat27/toneshift.git
 cd toneshift
-# First time only: generate the standard Android scaffolding (gradle wrapper, launcher icons)
-# Back up the custom files first, flutter create can overwrite them:
-cp -r android/app/src /tmp/toneshift-src-backup
-cp android/app/build.gradle /tmp/app-build.gradle
-flutter create --platforms=android --org com.toneshift --project-name toneshift .
-cp -r /tmp/toneshift-src-backup/* android/app/src/
-cp /tmp/app-build.gradle android/app/build.gradle
 flutter pub get
 flutter build apk --release
 # APK at: build/app/outputs/flutter-apk/app-release.apk
 ```
 
-Or just push to `main` and let GitHub Actions build it: the workflow in `.github/workflows/build-apk.yml` does the scaffolding step automatically and publishes a Release with the APK.
+Requires Android 8.0 (API 26) or newer (`minSdk 26`, `targetSdk 36`). Push to `main` to let GitHub Actions build, verify the release signature fingerprint, and publish a Release with the APK and `SHA256SUMS.txt`.
 
 ## Privacy and security
 
-- Your API key is stored only in encrypted storage on your phone (`EncryptedSharedPreferences`, AES256-GCM, via Android Keystore). It is never in this repo, never sent anywhere except Google Gemini's API as the `x-goog-api-key` header. If encrypted storage ever fails, the app refuses to save the key instead of falling back to plaintext (older builds had a plaintext fallback, removed in Dec 2026). Backups are disabled for the app (`allowBackup=false`), and no cleartext traffic is allowed.
-- **Honest limit: your text does leave your phone.** When you tap a tone, the selected / focused text is sent over HTTPS to Google Gemini (`generativelanguage.googleapis.com`, model `gemini-3.5-flash-lite`) and the rewrite comes back. That is the whole point of the app, but it means do not rewrite passwords, OTPs, bank details, or private messages you would not paste into an AI chatbot. The pill does not appear on password fields, and a rewrite is refused there, but the popup-menu flow relies on you not selecting sensitive text.
+- Your API key is stored only in encrypted storage on your phone (`EncryptedSharedPreferences`, AES256-GCM, via Android Keystore). It is never in this repo, never sent anywhere except Google Gemini's API as the `x-goog-api-key` header. If encrypted storage ever fails, the app refuses to save the key instead of falling back to plaintext (older builds had a plaintext fallback, removed in Dec 2026). Note: `androidx.security:security-crypto` 1.1.0 is deprecated upstream and retained deliberately here for `EncryptedSharedPreferences` until a planned migration to DataStore + Tink. Backups are disabled for the app (`allowBackup=false`), and no cleartext traffic is allowed.
+- **Honest limit: your text does leave your phone.** When you tap a tone, the selected / focused text is sent over HTTPS to Google Gemini (`generativelanguage.googleapis.com`, model `gemini-3.5-flash-lite`) and the rewrite comes back. That is the whole point of the app, but it means do not rewrite passwords, OTPs, bank details, or private messages you would not paste into an AI chatbot. The pill does not appear on fields Android marks as password fields or fields whose metadata/input type looks like OTP or PIN entry, and refuses to send text matching common code/secret patterns (heuristics are best-effort; the popup-menu flow warns and asks for confirmation on suspicious text).
 - Text is sent to Gemini only when you tap a tone button. Nothing is read in the background, no keystrokes are logged. The AccessibilityService listens only for focus / window changes, not for every keystroke, and it reads the focused field only on tap.
 - The usage log stores only the preset name, input/output character counts, time, and success or failure. Never the text itself. Rewrites are capped at 5,000 input characters per tap.
 - No analytics, ads, or third-party trackers. The only network host is Google Gemini. No data is shared with ToneShift's developer: there is no server, the app talks directly from your phone to Google.
@@ -130,9 +123,14 @@ base64 -w 0 toneshift-release.keystore > toneshift-release.keystore.b64
 ```
 
 In GitHub, repo Settings, Secrets and variables, Actions, add:
-`KEYSTORE_BASE64` (contents of the .b64 file), `KEYSTORE_PASSWORD`, `KEY_ALIAS` (`toneshift`), `KEY_PASSWORD`.
+`KEYSTORE_BASE64` (contents of the .b64 file), `KEYSTORE_PASSWORD`, `KEY_ALIAS` (`toneshift`), `KEY_PASSWORD`. Delete `toneshift-release.keystore.b64` right after uploading the secret (`*.b64` is also in `.gitignore`).
 
-The workflow decodes the keystore, creates `android/key.properties`, builds the APK and the AAB, and verifies the APK is **not** debug-signed. If the secrets are missing, the build fails on purpose instead of shipping a debug-signed release.
+The workflow decodes the keystore, creates `android/key.properties`, builds the APK and the AAB, verifies the APK matches the pinned release signing certificate SHA-256 fingerprint, and publishes `SHA256SUMS.txt` with each release so downloads can be verified:
+
+- Official signing certificate `SHA-1`: `44:98:96:6F:EF:8D:E8:A6:A8:F4:5C:0A:AF:CB:2E:44:9C:16:1D:63`
+- Official signing certificate `SHA-256`: `D6:0C:F6:AD:4C:38:AE:C5:26:4C:7F:C5:68:F3:37:23:6F:61:AB:16:E4:ED:C6:73:3D:9A:9A:A3:B1:09:EB:A0`
+
+If the secrets are missing or the certificate differs, the build fails on purpose instead of shipping an untrusted release.
 
 To sign a local release build the same way, put the keystore at `android/app/toneshift-release.keystore` and create `android/key.properties` with the same four fields. Both files are git-ignored.
 
@@ -155,9 +153,11 @@ android/app/src/main/AndroidManifest.xml                          Both hooks reg
 android/app/src/main/kotlin/com/toneshift/toneshift/
   MainActivity.kt                                                 MethodChannel bridge to Flutter
   SecureStore.kt                                                  Encrypted key, presets, usage log
+  SensitiveTextGuard.kt                                           Password, OTP, PIN, and secret heuristics
   GeminiClient.kt                                                 Gemini 3.5 Flash Lite call, // parsing, cleanup
   ProcessTextActivity.kt                                          Hook 1: selection popup menu
   ToneShiftAccessibilityService.kt                                Hook 2: floating pill, Undo
+SECURITY.md                                                       Private security vulnerability reporting
 android/app/src/main/res/layout/activity_process_text.xml         Popup sheet UI
 android/app/src/main/res/layout/floating_pill.xml                 Pill UI
 android/app/src/main/res/xml/accessibility_service_config.xml   Service config

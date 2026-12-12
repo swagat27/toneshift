@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 /// ToneShift dashboard.
@@ -143,10 +143,51 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _showSnack('Paste your Gemini API key first.');
       return;
     }
-    await _channel.invokeMethod('saveApiKey', {'key': key});
-    _keyController.clear();
-    _showSnack('API key saved securely on this device.');
-    _refresh();
+    try {
+      await _channel.invokeMethod('saveApiKey', {'key': key});
+      _keyController.clear();
+      _showSnack('API key saved securely on this device.');
+      await _refresh();
+    } on PlatformException catch (e) {
+      _showSnack(e.message ?? 'Could not save API key.');
+    }
+  }
+
+  Future<void> _clearKey() async {
+    try {
+      await _channel.invokeMethod('clearApiKey');
+      await _refresh();
+    } on PlatformException catch (e) {
+      _showSnack(e.message ?? 'Could not remove API key.');
+    }
+  }
+
+  Future<void> _requestEnableFloatingPill() async {
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Enable ToneShift Floating Pill'),
+        content: const Text(
+          'ToneShift uses Android\'s Accessibility Service only to detect when an editable text box is focused and show the floating pill.\n\n'
+          '• It reads the focused field only when you tap a rewrite button.\n'
+          '• That text is sent over HTTPS to Google Gemini using your API key.\n'
+          '• It never logs keystrokes, never reads in the background, and skips password fields and fields that look like OTP or PIN entry.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Not now'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Continue to Settings'),
+          ),
+        ],
+      ),
+    );
+    if (proceed == true) {
+      await _channel.invokeMethod('openAccessibilitySettings');
+    }
   }
 
   Future<void> _testKey() async {
@@ -163,9 +204,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _savePresets() async {
-    final json = jsonEncode(_presets.map((p) => p.toJson()).toList());
-    await _channel.invokeMethod('savePresets', {'json': json});
-    _showSnack('Presets saved. The pill and popup menu will use them now.');
+    try {
+      final json = jsonEncode(_presets.map((p) => p.toJson()).toList());
+      await _channel.invokeMethod('savePresets', {'json': json});
+      _showSnack('Presets saved. The pill and popup menu will use them now.');
+    } on PlatformException catch (e) {
+      _showSnack(e.message ?? 'Could not save presets.');
+    }
   }
 
   Future<void> _editPreset(int index) async {
@@ -322,8 +367,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
             if (!_accessibilityOn)
               FilledButton.icon(
-                onPressed: () =>
-                    _channel.invokeMethod('openAccessibilitySettings'),
+                onPressed: _requestEnableFloatingPill,
                 icon: const Icon(Icons.accessibility_new),
                 label: const Text('Enable floating pill'),
               ),
@@ -378,10 +422,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     onPressed: _testKey, child: const Text('Test connection')),
                 if (_hasKey)
                   TextButton(
-                    onPressed: () async {
-                      await _channel.invokeMethod('clearApiKey');
-                      _refresh();
-                    },
+                    onPressed: _clearKey,
                     child: const Text('Remove key'),
                   ),
               ],
@@ -406,8 +447,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     style: Theme.of(context).textTheme.titleMedium),
                 TextButton(
                   onPressed: () async {
-                    await _channel.invokeMethod('resetPresets');
-                    _refresh();
+                    try {
+                      await _channel.invokeMethod('resetPresets');
+                      await _refresh();
+                    } on PlatformException catch (e) {
+                      _showSnack(e.message ?? 'Could not reset presets.');
+                    }
                   },
                   child: const Text('Reset'),
                 ),

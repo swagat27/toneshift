@@ -29,5 +29,13 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 /android/local.properties
+**/.gradle/
+GeneratedPluginRegistrant.java
 *.keystore
 key.properties
+*.b64
+*.jks
+*.p12
+.env
+.env.*
+google-services.json

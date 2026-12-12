@@ -74,11 +74,13 @@ object SecureStore {
     fun setApiKey(context: Context, key: String) {
         // Throws IllegalStateException if encrypted storage is unavailable,
         // so the caller can show an error instead of silently storing plaintext.
-        prefs(context).edit().putString(KEY_API, key.trim()).apply()
+        val ok = prefs(context).edit().putString(KEY_API, key.trim()).commit()
+        if (!ok) throw IllegalStateException("Failed to write encrypted API key.")
     }
 
     fun clearApiKey(context: Context) {
-        prefs(context).edit().remove(KEY_API).apply()
+        val ok = prefs(context).edit().remove(KEY_API).commit()
+        if (!ok) throw IllegalStateException("Failed to clear encrypted API key.")
     }
 
     fun getPresets(context: Context): List<Preset> {

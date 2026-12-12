@@ -34,12 +34,20 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "saveApiKey" -> {
                         val key = call.argument<String>("key").orEmpty()
-                        SecureStore.setApiKey(this, key)
-                        result.success(true)
+                        try {
+                            SecureStore.setApiKey(this, key)
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.error("STORAGE_ERROR", "Encrypted storage is unavailable on this device.", null)
+                        }
                     }
                     "clearApiKey" -> {
-                        SecureStore.clearApiKey(this)
-                        result.success(true)
+                        try {
+                            SecureStore.clearApiKey(this)
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.error("STORAGE_ERROR", "Encrypted storage is unavailable on this device.", null)
+                        }
                     }
                     "hasApiKey" -> {
                         result.success(SecureStore.getApiKey(this) != null)
@@ -102,8 +110,8 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun maskKey(key: String): String {
-        if (key.length <= 8) return "********"
-        return key.substring(0, 4) + "..." + key.substring(key.length - 4)
+        if (key.length <= 4) return "••••••••"
+        return "••••••••" + key.substring(key.length - 4)
     }
 
     private fun isAccessibilityServiceEnabled(context: Context): Boolean {

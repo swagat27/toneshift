@@ -80,22 +80,22 @@
 <main>
   <div class="wrap">
     <h1>ToneShift <span>Privacy Policy</span></h1>
-    <p class="updated">Last updated: 6 December 2026</p>
+    <p class="updated">Last updated: 12 December 2026</p>
     <p>ToneShift rewrites text you select, in any Android app, using your own Google Gemini API key. There is no ToneShift server and no ToneShift account.</p>
 
     <h2>What the app collects and sends</h2>
     <ul>
-      <li><strong>Text you choose to rewrite.</strong> When you tap a tone, the selected text (popup menu) or the focused field's text (floating pill) is sent over HTTPS to Google Gemini (<code>generativelanguage.googleapis.com</code>) and the rewritten text is returned. Nothing else is sent to Gemini. Text is sent only when you tap a tone.</li>
-      <li><strong>Your Gemini API key.</strong> Stored encrypted on your device only (<code>EncryptedSharedPreferences</code>, AES256-GCM, Android Keystore). It is sent only to Google Gemini as the <code>x-goog-api-key</code> header. It is never sent to the developer or any other party.</li>
-      <li><strong>Usage log, on your device only.</strong> Preset name, input/output character counts, time, and success/failure. Never the text itself. This log never leaves your phone.</li>
+      <li><strong>Text you choose to rewrite.</strong> When you tap a tone, the selected text (popup menu) or the focused field's text (floating pill), along with the tone instruction and any custom <code>//</code> instruction you typed, is sent over HTTPS to Google Gemini (<code>generativelanguage.googleapis.com</code>) and the rewritten text is returned. Nothing else is sent to Gemini. Text is sent only when you tap a tone.</li>
+      <li><strong>Your Gemini API key.</strong> Stored encrypted on your device only (<code>EncryptedSharedPreferences</code>, AES256-GCM, Android Keystore, fail-closed with no plaintext fallback). The settings screen shows only the last 4 characters masked. It is sent only to Google Gemini as the <code>x-goog-api-key</code> header and is never sent to the developer or any other party.</li>
+      <li><strong>Usage log, on your device only.</strong> Preset name, input/output character counts, time, and success/failure, capped at the most recent 100 entries. Never the text itself. This log never leaves your phone.</li>
       <li><strong>No other personal data.</strong> ToneShift does not collect your name, email, contacts, location, device identifiers, or browsing history. It has no analytics, ads, or third-party trackers. The only network host it contacts is Google Gemini.</li>
     </ul>
 
     <h2>What Google receives</h2>
-    <p>Google Gemini receives the text you send for rewriting and your API key, under Google's own terms and privacy policy. Do not rewrite passwords, OTPs, payment details, or other sensitive text you would not paste into an AI chatbot. The floating pill does not appear on password fields.</p>
+    <p>Google Gemini receives the text you send for rewriting, the tone instruction, and your API key, under Google's own terms and privacy policy. Do not rewrite passwords, OTPs, payment details, or other sensitive text you would not paste into an AI chatbot. The floating pill refuses fields Android marks as password fields plus fields that look like OTP or PIN entry, and the popup menu warns before sending text that looks like a code, token, or password. Heuristics cannot catch every case, so never tap a rewrite on sensitive text.</p>
 
     <h2>Accessibility Service</h2>
-    <p>The floating pill uses Android's AccessibilityService to detect a focused editable field, show the pill, read that field only when you tap a rewrite button, and write the rewrite back. It does not log keystrokes, does not read text in the background, and does not read password fields.</p>
+    <p>The floating pill uses Android's AccessibilityService to detect a focused editable field, show the pill, read that field only when you tap a rewrite button, and write the rewrite back only if focus and field content have not changed. Before opening system Settings, ToneShift shows an in-app disclosure explaining this access. It does not log keystrokes, does not read text in the background, and blocks fields marked as password fields or detected as OTP/PIN entry.</p>
 
     <h2>Data retention and deletion</h2>
     <p>All data lives on your device. Uninstalling ToneShift deletes it. Backups are disabled for the app, so the encrypted key is not backed up to Google. To delete the key sooner, open ToneShift and tap "Remove key", or clear the app's storage in Android Settings.</p>

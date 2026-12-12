@@ -1,6 +1,7 @@
 package com.toneshift.toneshift
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
@@ -32,6 +33,7 @@ class ProcessTextActivity : Activity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var originalText: String = ""
     private var isReadOnly: Boolean = false
+    private var busy: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -78,6 +80,7 @@ class ProcessTextActivity : Activity() {
     }
 
     private fun onPresetTapped(preset: SecureStore.Preset) {
+        if (busy) return
         if (SecureStore.getApiKey(this) == null) {
             Toast.makeText(
                 this,
@@ -87,10 +90,28 @@ class ProcessTextActivity : Activity() {
             finish()
             return
         }
+        val sensitiveReason = SensitiveTextGuard.looksLikeSensitiveText(originalText)
+        if (sensitiveReason != null) {
+            AlertDialog.Builder(this)
+                .setTitle("Possible sensitive text")
+                .setMessage("$sensitiveReason ToneShift sends selected text to Google Gemini. Send anyway?")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Send anyway") { _, _ -> executeRewrite(preset) }
+                .show()
+            return
+        }
+        executeRewrite(preset)
+    }
+
+    private fun executeRewrite(preset: SecureStore.Preset) {
+        if (busy) return
+        busy = true
         val progress = findViewById<ProgressBar>(R.id.progressBar)
         val status = findViewById<TextView>(R.id.statusText)
+        val chipRow = findViewById<LinearLayout>(R.id.chipRow)
         progress.visibility = View.VISIBLE
         status.text = "Rewriting as " + preset.label + "..."
+        setChipsEnabled(chipRow, false)
 
         scope.launch {
             try {
@@ -117,7 +138,20 @@ class ProcessTextActivity : Activity() {
                 withContext(Dispatchers.Main) {
                     Toast.makeText(this@ProcessTextActivity, e.message, Toast.LENGTH_LONG).show()
                 }
+            } finally {
+                busy = false
+                if (!isFinishing && !isDestroyed) {
+                    setChipsEnabled(chipRow, true)
+                }
             }
+        }
+    }
+
+    private fun setChipsEnabled(row: LinearLayout, enabled: Boolean) {
+        for (i in 0 until row.childCount) {
+            val child = row.getChildAt(i)
+            child.isEnabled = enabled
+            child.alpha = if (enabled) 1.0f else 0.5f
         }
     }
 

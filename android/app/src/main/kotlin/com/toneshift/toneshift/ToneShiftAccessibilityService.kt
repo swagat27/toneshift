@@ -3,6 +3,8 @@ package com.toneshift.toneshift
 import android.accessibilityservice.AccessibilityService
 import android.graphics.PixelFormat
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -43,6 +45,12 @@ class ToneShiftAccessibilityService : AccessibilityService() {
 
     private var lastOriginalText: String? = null
     private var lastFieldKey: String? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val undoExpiryRunnable = Runnable { clearUndoCache() }
+
+    companion object {
+        private const val UNDO_TTL_MS = 120_000L
+    }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -53,10 +61,12 @@ class ToneShiftAccessibilityService : AccessibilityService() {
         if (event == null) return
         when (event.eventType) {
             AccessibilityEvent.TYPE_VIEW_FOCUSED,
-            AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED,
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
                 val focused = findFocusedEditableNode()
                 if (focused != null) {
+                    if (lastFieldKey != null && fieldKey(focused) != lastFieldKey) {
+                        clearUndoCache()
+                    }
                     showPill()
                     focused.recycle()
                 } else {
@@ -73,8 +83,7 @@ class ToneShiftAccessibilityService : AccessibilityService() {
     override fun onDestroy() {
         hidePill()
         // Undo text lives in memory only; drop it when the service stops.
-        lastOriginalText = null
-        lastFieldKey = null
+        clearUndoCache()
         scope.cancel()
         super.onDestroy()
     }
@@ -87,22 +96,19 @@ class ToneShiftAccessibilityService : AccessibilityService() {
     private fun findFocusedEditableNode(): AccessibilityNodeInfo? {
         val root = rootInActiveWindow ?: return null
         val focused = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
-        // Never read password fields: the pill must not appear there, and a
-        // tap must never send a password / OTP / PIN to Gemini.
-        val node = if (focused != null && focused.isEditable && !focused.isPassword) {
+        // Never read sensitive fields: the pill must not appear on password
+        // fields or fields that look like OTP / PIN entry.
+        val node = if (focused != null && focused.isEditable && !SensitiveTextGuard.isSensitiveField(focused)) {
             focused
         } else {
             findEditableRecursive(root)
-        }
-        if (node !== root && node !== focused) {
-            // Caller recycles the returned node, root handling is best-effort
         }
         if (node !== focused) root.recycle()
         return node
     }
 
     private fun findEditableRecursive(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
-        if (node.isEditable && node.isFocused && !node.isPassword) {
+        if (node.isEditable && node.isFocused && !SensitiveTextGuard.isSensitiveField(node)) {
             return AccessibilityNodeInfo.obtain(node)
         }
         for (i in 0 until node.childCount) {
@@ -163,6 +169,13 @@ class ToneShiftAccessibilityService : AccessibilityService() {
         }
         pillView = null
         expanded = false
+        clearUndoCache()
+    }
+
+    private fun clearUndoCache() {
+        mainHandler.removeCallbacks(undoExpiryRunnable)
+        lastOriginalText = null
+        lastFieldKey = null
     }
 
     private fun attachDrag(view: View, handle: View, params: WindowManager.LayoutParams) {
@@ -242,8 +255,8 @@ class ToneShiftAccessibilityService : AccessibilityService() {
             Toast.makeText(this, "No text field is focused.", Toast.LENGTH_SHORT).show()
             return
         }
-        if (node.isPassword) {
-            Toast.makeText(this, "ToneShift does not rewrite password fields.", Toast.LENGTH_SHORT).show()
+        if (SensitiveTextGuard.isSensitiveField(node)) {
+            Toast.makeText(this, "ToneShift does not rewrite password, OTP, or PIN fields.", Toast.LENGTH_SHORT).show()
             node.recycle()
             return
         }
@@ -253,22 +266,34 @@ class ToneShiftAccessibilityService : AccessibilityService() {
             node.recycle()
             return
         }
+        val sensitiveReason = SensitiveTextGuard.looksLikeSensitiveText(original)
+        if (sensitiveReason != null) {
+            Toast.makeText(this, "$sensitiveReason ToneShift won't send codes or secrets.", Toast.LENGTH_LONG).show()
+            node.recycle()
+            return
+        }
         val key = fieldKey(node)
         busy = true
         setBusyUi(true)
         scope.launch {
             try {
                 val rewritten = GeminiClient.rewrite(this@ToneShiftAccessibilityService, original, preset)
-                // Re-fetch the node, the old one may be stale after the network call
+                // Re-fetch the node and verify both field identity and unchanged content
+                // so a focus switch mid-request never writes into the wrong field.
                 val fresh = findFocusedEditableNode()
-                if (fresh != null) {
+                if (fresh != null &&
+                    fieldKey(fresh) == key &&
+                    fresh.text?.toString().orEmpty() == original
+                ) {
                     lastOriginalText = original
                     lastFieldKey = key
+                    mainHandler.removeCallbacks(undoExpiryRunnable)
+                    mainHandler.postDelayed(undoExpiryRunnable, UNDO_TTL_MS)
                     setNodeText(fresh, rewritten)
-                    fresh.recycle()
                 } else {
                     Toast.makeText(this@ToneShiftAccessibilityService, "Text field changed, tap again.", Toast.LENGTH_SHORT).show()
                 }
+                fresh?.recycle()
             } catch (e: GeminiClient.GeminiException) {
                 Toast.makeText(this@ToneShiftAccessibilityService, e.message, Toast.LENGTH_LONG).show()
             } finally {
@@ -287,8 +312,7 @@ class ToneShiftAccessibilityService : AccessibilityService() {
         val node = findFocusedEditableNode() ?: return
         if (fieldKey(node) == lastFieldKey) {
             setNodeText(node, original)
-            lastOriginalText = null
-            lastFieldKey = null
+            clearUndoCache()
         } else {
             Toast.makeText(this, "Undo is only for the last field you rewrote.", Toast.LENGTH_SHORT).show()
         }
